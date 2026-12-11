@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +15,18 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Import app source if missing
+        run: |
+          if [ ! -d app ]; then
+            curl -L -o /tmp/di-final.zip "https://muse.ai/files/1393371740536811/1811863139928662/gs9bku2mzhp0tmacq162kmnq/di-final.zip"
+            unzip -o /tmp/di-final.zip -x '.github/workflows/build-apk.yml'
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Add complete Dynamic Island app source with genie/metaball effects"
+            git push
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -24,21 +39,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
-        run: |
-          SETTINGS_FILE=$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "خطا: فایل settings.gradle.kts در مخزن پیدا نشد!"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building Android project in: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-          gradle :app:assembleDebug
+      - name: Run unit tests and build Debug APK
+        run: gradle :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DynamicIslandPersian-debug-apk
-          path: '**/app/build/outputs/apk/debug/*.apk'
+          path: 'app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
