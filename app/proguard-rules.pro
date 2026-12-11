@@ -1,0 +1,3 @@
+-keepattributes *Annotation*
+-keep class ir.dynamicisland.persian.model.** { *; }
+-keep class ir.dynamicisland.persian.rendering.** { *; }

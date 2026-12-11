@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">جزیره پویا فارسی</string>
+    <string name="notification_listener_label">شنونده اعلان جزیره پویا</string>
+    <string name="service_channel_name">سرویس جزیره پویا</string>
+    <string name="service_channel_description">اعلان دائمی برای فعال ماندن نمایش جزیره پویا روی صفحه</string>
+    <string name="service_notification_title">جزیره پویا فعال است</string>
+    <string name="service_notification_text">برای مشاهده تنظیمات یا توقف جزیره لمس کنید</string>
+</resources>
