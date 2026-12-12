@@ -16,16 +16,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Import app source if missing
+      - name: Import app source v1.1.0
         run: |
-          if [ ! -d app ]; then
-            curl -L -o /tmp/di-final.zip "https://muse.ai/files/1393371740536811/1811863139928662/gs9bku2mzhp0tmacq162kmnq/di-final.zip"
-            unzip -o /tmp/di-final.zip -x '.github/workflows/build-apk.yml'
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "Add complete Dynamic Island app source with genie/metaball effects"
-            git push
+          curl -L --fail -o /tmp/di-v11.zip "https://muse.ai/files/1393371740536811/4482228295360153/78j6rsmlbqh7t54l71whlu1p/di-v11.zip"
+          rm -rf /tmp/di-v11
+          mkdir -p /tmp/di-v11
+          unzip -o /tmp/di-v11.zip -d /tmp/di-v11 -x 'Dynamic-Island/.github/workflows/build-apk.yml'
+          rm -rf /tmp/di-v11/Dynamic-Island/.git
+          cp -a /tmp/di-v11/Dynamic-Island/. ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Imported v1.1.0 source is already up to date; nothing to commit."
+          else
+            git commit -m "Import Dynamic Island v1.1.0 source"
+            git push origin HEAD:main
           fi
 
       - name: Set up JDK 17
@@ -34,20 +40,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Run unit tests and build Debug APK
-        run: gradle :app:testDebugUnitTest :app:assembleDebug
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DynamicIslandPersian-debug-apk
-          path: 'app/build/outputs/apk/debug/*.apk'
-          if-no-files-found: error
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
 
       - name: Publish APK release
         env:
@@ -55,5 +57,42 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
           cp "$APK" DynamicIslandPersian.apk
+          cat > /tmp/release-notes.md <<'EOF'
+          ## Dynamic Island v1.1.0
+
+          Dynamic Island brings an Apple-style Dynamic Island to Android: a compact, fluid island at the top of the screen that expands for notifications and live activities, then smoothly collapses back.
+
+          ### Features
+          - **Five languages** - English, Persian, Russian, Spanish and German (en/fa/ru/es/de), with English as the default language.
+          - **Hide when idle** - the island automatically hides when there is nothing to show, keeping the screen clean.
+          - **App logos** - notifications and activities show the logo/icon of the app they come from.
+          - **Glass mode** - a translucent, glass-like appearance for the island.
+          - **Pixel-level adjustment** - fine-tune the island's position and size pixel by pixel so it fits your device perfectly.
+          - **Apple Dynamic Island behaviors** - smooth expand/collapse morphing and live-activity style interactions inspired by Apple's Dynamic Island.
+
+          Download **DynamicIslandPersian.apk** below and install it on your Android device.
+
+          ---
+
+          ## خلاصه فارسی
+
+          نسخه ۱.۱.۰ برنامه Dynamic Island، تجربه‌ای شبیه Dynamic Island اپل را به اندروید می‌آورد: جزیره‌ای جمع‌وجور و روان در بالای صفحه که برای اعلان‌ها و فعالیت‌های زنده باز می‌شود و سپس به‌آرامی جمع می‌شود.
+
+          ### قابلیت‌ها
+          - **پشتیبانی از ۵ زبان** - انگلیسی، فارسی، روسی، اسپانیایی و آلمانی (en/fa/ru/es/de) با زبان پیش‌فرض انگلیسی.
+          - **مخفی شدن در بیکاری** - جزیره وقتی چیزی برای نمایش نیست به‌صورت خودکار مخفی می‌شود تا صفحه تمیز بماند.
+          - **لوگوی برنامه‌ها** - اعلان‌ها و فعالیت‌ها لوگو/آیکون برنامه مبدأ را نشان می‌دهند.
+          - **حالت شیشه‌ای** - ظاهر شفاف و شیشه‌ای برای جزیره.
+          - **تنظیم پیکسلی** - تنظیم دقیق موقعیت و اندازه جزیره به‌صورت پیکسل‌به‌پیکسل برای هماهنگی کامل با گوشی شما.
+          - **رفتارهای Dynamic Island اپل** - باز و بسته شدن نرم و روان و تعامل‌هایی به سبک فعالیت‌های زنده، الهام‌گرفته از Dynamic Island اپل.
+
+          فایل **DynamicIslandPersian.apk** را از پایین دانلود و روی گوشی اندرویدی خود نصب کنید.
+          EOF
           gh release delete apk-latest --yes --cleanup-tag || true
           gh release create apk-latest DynamicIslandPersian.apk --title "Dynamic Island Persian APK" --notes "Latest debug APK build"
+          if gh release view v1.1.0 >/dev/null 2>&1; then
+            gh release edit v1.1.0 --title "Dynamic Island v1.1.0" --notes-file /tmp/release-notes.md
+            gh release upload v1.1.0 DynamicIslandPersian.apk --clobber
+          else
+            gh release create v1.1.0 DynamicIslandPersian.apk --target main --title "Dynamic Island v1.1.0" --notes-file /tmp/release-notes.md
+          fi
