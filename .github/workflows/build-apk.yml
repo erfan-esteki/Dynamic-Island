@@ -16,14 +16,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Import app source v1.3.0
+      - name: Import app source v1.4.0
         run: |
-          curl -L --fail -o /tmp/di-v13d.zip "https://muse.ai/files/1393371740536811/1819957119278740/dmd6zrxkkco7yj05bbbn0aj1/di-v13d.zip"
-          rm -rf /tmp/di-v13d
-          mkdir -p /tmp/di-v13d
-          unzip -o /tmp/di-v13d.zip -d /tmp/di-v13d -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
-          rm -rf /tmp/di-v13d/Dynamic-Island/.git
-          cp -a /tmp/di-v13d/Dynamic-Island/. ./
+          curl -L --fail -o /tmp/di-v14.zip "https://muse.ai/files/1393371740536811/1192962363105626/stzyzyyvddjgu9d5tf1i082d/di-v14.zip"
+          rm -rf /tmp/di-v14
+          mkdir -p /tmp/di-v14
+          unzip -o /tmp/di-v14.zip -d /tmp/di-v14 -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
+          rm -rf /tmp/di-v14/Dynamic-Island/.git
+          cp -a /tmp/di-v14/Dynamic-Island/. ./
           python3 -c "import html,pathlib; [p.write_text(html.unescape(p.read_text(encoding='utf-8')),encoding='utf-8') for p in pathlib.Path('app').rglob('*') if p.suffix in {'.xml','.kt','.kts'} and '&lt;' in p.read_text(encoding='utf-8')]"
           python3 -c "import pathlib,re; [p.write_text(re.sub(r'&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)','&amp;',p.read_text(encoding='utf-8')),encoding='utf-8') for p in pathlib.Path('app').rglob('*.xml')]"
           python3 .github/scripts/apply-fixed-signing.py dynamicisland app/build.gradle.kts
@@ -31,9 +31,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "Imported v1.3.0 source is already up to date; nothing to commit."
+            echo "Imported v1.4.0 source is already up to date; nothing to commit."
           else
-            git commit -m "Import Dynamic Island v1.3.0 source [skip ci]"
+            git commit -m "Import Dynamic Island v1.4.0 source [skip ci]"
             git push
           fi
 
@@ -66,20 +66,20 @@ jobs:
           name: DynamicIslandPersian
           path: DynamicIslandPersian.apk
 
-      - name: Publish GitHub Release v1.3.0
+      - name: Publish GitHub Release v1.4.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0
-          name: Dynamic Island v1.3.0
+          tag_name: v1.4.0
+          name: Dynamic Island v1.4.0
           body: |
-            ## Dynamic Island v1.3.0
+            ## Dynamic Island v1.4.0
 
             - Apple-accurate design based on Apple's official specifications
             - Live volume display
             - Fully rounded corners
             - Real glass mode
 
-            ## نسخه ۱.۳.۰
+            ## نسخه ۱.۴.۰
 
             - طراحی دقیق و عین اپل بر اساس مشخصات رسمی اپل
             - نمایش زنده ولوم (صدا)
@@ -96,7 +96,7 @@ jobs:
           tag_name: apk-latest
           name: Dynamic Island (latest APK)
           body: |
-            Latest Dynamic Island APK (v1.3.0). Apple-accurate design based on Apple's official specifications, live volume, fully rounded corners, and real glass mode.
-            آخرین نسخه Dynamic Island (نسخه ۱.۳.۰): طراحی عین اپل با مشخصات رسمی، ولوم زنده، گوشه‌های گرد کامل و حالت شیشه‌ای واقعی.
+            Latest Dynamic Island APK (v1.4.0). Apple-accurate design based on Apple's official specifications, live volume, fully rounded corners, and real glass mode.
+            آخرین نسخه Dynamic Island (نسخه ۱.۴.۰): طراحی عین اپل با مشخصات رسمی، ولوم زنده، گوشه‌های گرد کامل و حالت شیشه‌ای واقعی.
             Install DynamicIslandPersian.apk on Android.
           files: DynamicIslandPersian.apk
