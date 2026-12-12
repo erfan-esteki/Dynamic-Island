@@ -1,8 +1,10 @@
 package ir.dynamicisland.persian.rendering
 
 /*
- * Three-layer Gooey rendering surface with stretch-drop merging and bottom liquify drips:
- * - Android 13+ (API 33+): Unified AGSL SDF shader with stretched capsule merge, bottom drips & edge glow.
+ * Three-layer Gooey rendering surface with stretch-drop merging, bottom liquify drips,
+ * and selectable translucent Glass mode:
+ * - Android 13+ (API 33+): Unified AGSL SDF shader with stretched capsule merge, bottom drips,
+ *   frosted glass sheen & analytic edge glow.
  * - Android 12 (API 31–32): RenderEffect Gaussian blur + alpha threshold chain fusing capsule & drip lobes.
  * - Android 8–11 (API 26–30): Velocity-stretched cubic Bezier metaballNeck & Bezier bottom drip paths.
  * Stretch-drop and bottom liquify drip visuals adapted from the MIT-licensed expo-scroll-metaball
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ShaderBrush
@@ -53,7 +56,8 @@ fun GooeyIslandSurface(
     dripAmount: Float = 0f,
     dripPhase: Float = 0f,
     maxDripDrop: Dp = 14.dp,
-    fillColor: Color = Color(0xFF06080D),
+    glassMode: Boolean = false,
+    fillColor: Color = if (glassMode) Color(0x9E121B2E) else Color(0xFF06080D),
     renderTier: GooeyRenderTier = resolveGooeyRenderTier(),
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -86,6 +90,7 @@ fun GooeyIslandSurface(
                         dripAmount = clampedDrip,
                         dripPhase = dripPhase,
                         dripMaxPx = dripMaxPx,
+                        glassMode = glassMode,
                         fillColor = fillColor,
                         glowColor = glowColor,
                         glowIntensity = glowIntensity,
@@ -105,6 +110,7 @@ fun GooeyIslandSurface(
                         dripAmount = clampedDrip,
                         dripPhase = dripPhase,
                         dripMaxPx = dripMaxPx,
+                        glassMode = glassMode,
                         fillColor = fillColor,
                         glowColor = glowColor,
                         glowIntensity = glowIntensity,
@@ -126,6 +132,7 @@ fun GooeyIslandSurface(
                         dripAmount = clampedDrip,
                         dripPhase = dripPhase,
                         dripMaxPx = dripMaxPx,
+                        glassMode = glassMode,
                         fillColor = fillColor,
                         glowColor = glowColor,
                         glowIntensity = glowIntensity,
@@ -145,6 +152,7 @@ fun GooeyIslandSurface(
                         dripAmount = clampedDrip,
                         dripPhase = dripPhase,
                         dripMaxPx = dripMaxPx,
+                        glassMode = glassMode,
                         fillColor = fillColor,
                         glowColor = glowColor,
                         glowIntensity = glowIntensity,
@@ -167,6 +175,7 @@ fun GooeyIslandSurface(
                     dripAmount = clampedDrip,
                     dripPhase = dripPhase,
                     dripMaxPx = dripMaxPx,
+                    glassMode = glassMode,
                     fillColor = fillColor,
                     glowColor = glowColor,
                     glowIntensity = glowIntensity,
@@ -234,6 +243,7 @@ private fun AgslGooeyBackground(
     dripAmount: Float,
     dripPhase: Float,
     dripMaxPx: Float,
+    glassMode: Boolean,
     fillColor: Color,
     glowColor: Color,
     glowIntensity: Float,
@@ -270,6 +280,7 @@ private fun AgslGooeyBackground(
             dripPhase = dripPhase,
             dripMaxPx = dripMaxPx,
             glowIntensity = glowIntensity,
+            glassMode = glassMode,
             fillColor = fillColor,
             glowColor = glowColor,
         )
@@ -292,6 +303,7 @@ private fun RenderEffectGooeyBackground(
     dripAmount: Float,
     dripPhase: Float,
     dripMaxPx: Float,
+    glassMode: Boolean,
     fillColor: Color,
     glowColor: Color,
     glowIntensity: Float,
@@ -317,67 +329,78 @@ private fun RenderEffectGooeyBackground(
         RenderEffect.createChainEffect(threshold, blur).asComposeRenderEffect()
     }
 
+    // Use opaque fill inside the threshold pass so metaball fusion remains crisp,
+    // then modulate outer layer alpha in Glass mode.
+    val solidBodyColor = fillColor.copy(alpha = 1f)
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    renderEffect = gooeyEffect
-                    compositingStrategy = CompositingStrategy.Offscreen
+                    alpha = if (glassMode) 0.64f else 1f
                 }
         ) {
-            val layout = computeBlobLayout(
-                canvasWidth = size.width,
-                canvasHeight = size.height,
-                pillW = pillW,
-                satD = satD,
-                satR = satR,
-                satPresence = satPresence,
-                gapPx = gapPx,
-            )
-
-            drawRoundRect(
-                color = fillColor,
-                topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
-                size = Size(pillW, pillH),
-                cornerRadius = CornerRadius(pillR, pillR),
-            )
-
-            // Bottom liquify drips fused organically through the blur + alpha threshold pass
-            val lobes = computeBottomDripLobes(
-                pillCenterX = layout.pillCenterX,
-                pillHalfWidth = pillW / 2f,
-                pillBottomY = layout.pillCenterY + pillH / 2f,
-                dripAmount = dripAmount,
-                dripPhase = dripPhase,
-                maxDropPx = dripMaxPx,
-            )
-            for (lobe in lobes) {
-                drawLine(
-                    color = fillColor,
-                    start = Offset(lobe.centerX, lobe.bottomY - lobe.radiusPx * 0.45f),
-                    end = Offset(lobe.centerX, lobe.bottomY + lobe.dropLengthPx),
-                    strokeWidth = lobe.radiusPx * 2f,
-                    cap = StrokeCap.Round,
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        renderEffect = gooeyEffect
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+            ) {
+                val layout = computeBlobLayout(
+                    canvasWidth = size.width,
+                    canvasHeight = size.height,
+                    pillW = pillW,
+                    satD = satD,
+                    satR = satR,
+                    satPresence = satPresence,
+                    gapPx = gapPx,
                 )
-            }
 
-            if (satPresence > 0.02f && satR > 1f) {
-                if (satStretchPx > 0.5f) {
-                    val tip = computeStretchedSatTip(layout, satStretchPx)
+                drawRoundRect(
+                    color = solidBodyColor,
+                    topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                )
+
+                val lobes = computeBottomDripLobes(
+                    pillCenterX = layout.pillCenterX,
+                    pillHalfWidth = pillW / 2f,
+                    pillBottomY = layout.pillCenterY + pillH / 2f,
+                    dripAmount = dripAmount,
+                    dripPhase = dripPhase,
+                    maxDropPx = dripMaxPx,
+                )
+                for (lobe in lobes) {
                     drawLine(
-                        color = fillColor,
-                        start = Offset(layout.satCenterX, layout.satCenterY),
-                        end = tip,
-                        strokeWidth = satR * 2f,
+                        color = solidBodyColor,
+                        start = Offset(lobe.centerX, lobe.bottomY - lobe.radiusPx * 0.45f),
+                        end = Offset(lobe.centerX, lobe.bottomY + lobe.dropLengthPx),
+                        strokeWidth = lobe.radiusPx * 2f,
                         cap = StrokeCap.Round,
                     )
-                } else {
-                    drawCircle(
-                        color = fillColor,
-                        radius = satR,
-                        center = Offset(layout.satCenterX, layout.satCenterY),
-                    )
+                }
+
+                if (satPresence > 0.02f && satR > 1f) {
+                    if (satStretchPx > 0.5f) {
+                        val tip = computeStretchedSatTip(layout, satStretchPx)
+                        drawLine(
+                            color = solidBodyColor,
+                            start = Offset(layout.satCenterX, layout.satCenterY),
+                            end = tip,
+                            strokeWidth = satR * 2f,
+                            cap = StrokeCap.Round,
+                        )
+                    } else {
+                        drawCircle(
+                            color = solidBodyColor,
+                            radius = satR,
+                            center = Offset(layout.satCenterX, layout.satCenterY),
+                        )
+                    }
                 }
             }
         }
@@ -392,17 +415,50 @@ private fun RenderEffectGooeyBackground(
                 satPresence = satPresence,
                 gapPx = gapPx,
             )
-            val rimColor = glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f))
-            drawRoundRect(
-                color = rimColor,
-                topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
-                size = Size(pillW, pillH),
-                cornerRadius = CornerRadius(pillR, pillR),
-                style = Stroke(width = 1.5f),
-            )
-            if (satPresence > 0.02f && satR > 1f) {
-                drawCircle(
+            val topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f)
+            if (glassMode) {
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
+                        startY = topLeft.y,
+                        endY = topLeft.y + pillH * 0.55f,
+                    ),
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.46f),
+                            glowColor.copy(alpha = (0.35f * glowIntensity).coerceIn(0.12f, 0.55f)),
+                        ),
+                        startY = topLeft.y,
+                        endY = topLeft.y + pillH,
+                    ),
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                    style = Stroke(width = 1.75f),
+                )
+            } else {
+                val rimColor = glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f))
+                drawRoundRect(
                     color = rimColor,
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                    style = Stroke(width = 1.5f),
+                )
+            }
+            if (satPresence > 0.02f && satR > 1f) {
+                val satRim = if (glassMode) {
+                    Color.White.copy(alpha = 0.42f)
+                } else {
+                    glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f))
+                }
+                drawCircle(
+                    color = satRim,
                     radius = satR,
                     center = Offset(layout.satCenterX, layout.satCenterY),
                     style = Stroke(width = 1.5f),
@@ -427,119 +483,185 @@ private fun CanvasMetaballBackground(
     dripAmount: Float,
     dripPhase: Float,
     dripMaxPx: Float,
+    glassMode: Boolean,
     fillColor: Color,
     glowColor: Color,
     glowIntensity: Float,
 ) {
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val layout = computeBlobLayout(
-            canvasWidth = size.width,
-            canvasHeight = size.height,
-            pillW = pillW,
-            satD = satD,
-            satR = satR,
-            satPresence = satPresence,
-            gapPx = gapPx,
-        )
+    val solidBodyColor = fillColor.copy(alpha = 1f)
 
-        val capRadius = minOf(pillH / 2f, pillR)
-        val leftCapCenter = PointF2D(
-            x = layout.pillCenterX - pillW / 2f + capRadius,
-            y = layout.pillCenterY,
-        )
-        val satCenter = PointF2D(
-            x = layout.satCenterX,
-            y = layout.satCenterY,
-        )
-
-        val neck = if (satPresence > 0.05f && satR > 1f) {
-            stretchedMetaballNeck(
-                pillCapCenter = leftCapCenter,
-                pillCapRadius = capRadius,
-                satCenter = satCenter,
-                satRadius = satR,
-                stretchPx = satStretchPx,
-                neckHandleBoost = neckHandleBoost,
-                maxDistance = (capRadius + satR) * 2.4f + padPx,
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Draw fused body into offscreen layer so Glass translucency has zero seams
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    alpha = if (glassMode) 0.64f else 1f
+                }
+        ) {
+            val layout = computeBlobLayout(
+                canvasWidth = size.width,
+                canvasHeight = size.height,
+                pillW = pillW,
+                satD = satD,
+                satR = satR,
+                satPresence = satPresence,
+                gapPx = gapPx,
             )
-        } else {
-            null
-        }
 
-        val haloAlpha = (0.28f * glowIntensity).coerceIn(0f, 0.45f)
-        val haloColor = glowColor.copy(alpha = haloAlpha)
-        drawRoundRect(
-            color = haloColor,
-            topLeft = Offset(layout.pillCenterX - pillW / 2f - 2f, layout.pillCenterY - pillH / 2f - 2f),
-            size = Size(pillW + 4f, pillH + 4f),
-            cornerRadius = CornerRadius(pillR + 2f, pillR + 2f),
-            style = Stroke(width = 4f),
-        )
-
-        // Bottom liquify drip waves via cubic Bezier curves on API 26–30
-        val lobes = computeBottomDripLobes(
-            pillCenterX = layout.pillCenterX,
-            pillHalfWidth = pillW / 2f,
-            pillBottomY = layout.pillCenterY + pillH / 2f,
-            dripAmount = dripAmount,
-            dripPhase = dripPhase,
-            maxDropPx = dripMaxPx,
-        )
-        for (lobe in lobes) {
-            val dripPath = buildLiquifyDripPath(lobe)
-            drawPath(path = dripPath, color = fillColor)
-            drawPath(
-                path = dripPath,
-                color = glowColor.copy(alpha = (0.35f * glowIntensity * dripAmount).coerceIn(0f, 0.5f)),
-                style = Stroke(width = 1.25f),
+            val capRadius = minOf(pillH / 2f, pillR)
+            val leftCapCenter = PointF2D(
+                x = layout.pillCenterX - pillW / 2f + capRadius,
+                y = layout.pillCenterY,
             )
-        }
-
-        if (neck != null) {
-            drawPath(
-                path = neck.toComposePath(),
-                color = fillColor,
+            val satCenter = PointF2D(
+                x = layout.satCenterX,
+                y = layout.satCenterY,
             )
-        }
 
-        drawRoundRect(
-            color = fillColor,
-            topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
-            size = Size(pillW, pillH),
-            cornerRadius = CornerRadius(pillR, pillR),
-        )
-
-        if (satPresence > 0.02f && satR > 1f) {
-            if (satStretchPx > 0.5f) {
-                val tip = computeStretchedSatTip(layout, satStretchPx)
-                drawLine(
-                    color = fillColor,
-                    start = Offset(layout.satCenterX, layout.satCenterY),
-                    end = tip,
-                    strokeWidth = satR * 2f,
-                    cap = StrokeCap.Round,
+            val neck = if (satPresence > 0.05f && satR > 1f) {
+                stretchedMetaballNeck(
+                    pillCapCenter = leftCapCenter,
+                    pillCapRadius = capRadius,
+                    satCenter = satCenter,
+                    satRadius = satR,
+                    stretchPx = satStretchPx,
+                    neckHandleBoost = neckHandleBoost,
+                    maxDistance = (capRadius + satR) * 2.4f + padPx,
                 )
             } else {
-                drawCircle(
-                    color = fillColor,
-                    radius = satR,
-                    center = Offset(layout.satCenterX, layout.satCenterY),
-                )
+                null
             }
-            drawCircle(
-                color = glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f)),
-                radius = satR,
-                center = Offset(layout.satCenterX, layout.satCenterY),
-                style = Stroke(width = 1.5f),
+
+            val lobes = computeBottomDripLobes(
+                pillCenterX = layout.pillCenterX,
+                pillHalfWidth = pillW / 2f,
+                pillBottomY = layout.pillCenterY + pillH / 2f,
+                dripAmount = dripAmount,
+                dripPhase = dripPhase,
+                maxDropPx = dripMaxPx,
             )
+            for (lobe in lobes) {
+                drawPath(path = buildLiquifyDripPath(lobe), color = solidBodyColor)
+            }
+
+            if (neck != null) {
+                drawPath(path = neck.toComposePath(), color = solidBodyColor)
+            }
+
+            drawRoundRect(
+                color = solidBodyColor,
+                topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
+                size = Size(pillW, pillH),
+                cornerRadius = CornerRadius(pillR, pillR),
+            )
+
+            if (satPresence > 0.02f && satR > 1f) {
+                if (satStretchPx > 0.5f) {
+                    val tip = computeStretchedSatTip(layout, satStretchPx)
+                    drawLine(
+                        color = solidBodyColor,
+                        start = Offset(layout.satCenterX, layout.satCenterY),
+                        end = tip,
+                        strokeWidth = satR * 2f,
+                        cap = StrokeCap.Round,
+                    )
+                } else {
+                    drawCircle(
+                        color = solidBodyColor,
+                        radius = satR,
+                        center = Offset(layout.satCenterX, layout.satCenterY),
+                    )
+                }
+            }
         }
 
-        drawRoundRect(
-            color = glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f)),
-            topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f),
-            size = Size(pillW, pillH),
-            cornerRadius = CornerRadius(pillR, pillR),
-            style = Stroke(width = 1.5f),
-        )
+        // Rim, outer halo & glass specular sheen pass
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val layout = computeBlobLayout(
+                canvasWidth = size.width,
+                canvasHeight = size.height,
+                pillW = pillW,
+                satD = satD,
+                satR = satR,
+                satPresence = satPresence,
+                gapPx = gapPx,
+            )
+            val topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f)
+
+            val haloAlpha = (0.28f * glowIntensity).coerceIn(0f, 0.45f)
+            drawRoundRect(
+                color = glowColor.copy(alpha = haloAlpha),
+                topLeft = Offset(topLeft.x - 2f, topLeft.y - 2f),
+                size = Size(pillW + 4f, pillH + 4f),
+                cornerRadius = CornerRadius(pillR + 2f, pillR + 2f),
+                style = Stroke(width = 4f),
+            )
+
+            val lobes = computeBottomDripLobes(
+                pillCenterX = layout.pillCenterX,
+                pillHalfWidth = pillW / 2f,
+                pillBottomY = layout.pillCenterY + pillH / 2f,
+                dripAmount = dripAmount,
+                dripPhase = dripPhase,
+                maxDropPx = dripMaxPx,
+            )
+            for (lobe in lobes) {
+                drawPath(
+                    path = buildLiquifyDripPath(lobe),
+                    color = glowColor.copy(alpha = (0.35f * glowIntensity * dripAmount).coerceIn(0f, 0.5f)),
+                    style = Stroke(width = 1.25f),
+                )
+            }
+
+            if (glassMode) {
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                        startY = topLeft.y,
+                        endY = topLeft.y + pillH * 0.55f,
+                    ),
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.48f),
+                            glowColor.copy(alpha = (0.35f * glowIntensity).coerceIn(0.14f, 0.55f)),
+                        ),
+                        startY = topLeft.y,
+                        endY = topLeft.y + pillH,
+                    ),
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                    style = Stroke(width = 1.75f),
+                )
+            } else {
+                drawRoundRect(
+                    color = glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f)),
+                    topLeft = topLeft,
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillR, pillR),
+                    style = Stroke(width = 1.5f),
+                )
+            }
+
+            if (satPresence > 0.02f && satR > 1f) {
+                drawCircle(
+                    color = if (glassMode) {
+                        Color.White.copy(alpha = 0.44f)
+                    } else {
+                        glowColor.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.7f))
+                    },
+                    radius = satR,
+                    center = Offset(layout.satCenterX, layout.satCenterY),
+                    style = Stroke(width = 1.5f),
+                )
+            }
+        }
     }
 }

@@ -7,8 +7,11 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -18,6 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
+import ir.dynamicisland.persian.util.AppLanguage
+import ir.dynamicisland.persian.util.LocaleHelper
+
+val LocalAppLanguage = compositionLocalOf { AppLanguage.ENGLISH }
+val LocalHostContext = staticCompositionLocalOf<Context?> { null }
 
 private val IslandColorScheme = darkColorScheme(
     primary = Color(0xFF38BDF8),
@@ -62,7 +70,7 @@ fun resolveVazirmatnFontFamily(context: Context): FontFamily {
     }.getOrDefault(FontFamily.Default)
 }
 
-private fun persianTypography(fontFamily: FontFamily): Typography {
+private fun buildTypography(fontFamily: FontFamily): Typography {
     return Typography(
         headlineSmall = TextStyle(
             fontFamily = fontFamily,
@@ -117,13 +125,30 @@ private fun persianTypography(fontFamily: FontFamily): Typography {
 
 @Composable
 fun DynamicIslandTheme(
+    language: AppLanguage = AppLanguage.ENGLISH,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val fontFamily = remember(context) { resolveVazirmatnFontFamily(context) }
-    val typography = remember(fontFamily) { persianTypography(fontFamily) }
+    val hostContext = LocalHostContext.current ?: LocalContext.current
+    val localizedContext = remember(hostContext, language) {
+        LocaleHelper.createLocalizedContext(hostContext, language)
+    }
+    val fontFamily = remember(hostContext, language) {
+        if (language == AppLanguage.PERSIAN) {
+            resolveVazirmatnFontFamily(hostContext)
+        } else {
+            FontFamily.Default
+        }
+    }
+    val typography = remember(fontFamily) { buildTypography(fontFamily) }
+    val layoutDirection = if (language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(
+        LocalHostContext provides hostContext,
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedContext.resources.configuration,
+        LocalLayoutDirection provides layoutDirection,
+        LocalAppLanguage provides language,
+    ) {
         MaterialTheme(
             colorScheme = IslandColorScheme,
             typography = typography,

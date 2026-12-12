@@ -5,6 +5,7 @@ package ir.dynamicisland.persian.rendering
  * - Rounded island pill/banner SDF
  * - Velocity-stretched satellite drop capsule merged via smooth-min (smin)
  * - Liquified bottom-edge drips along the expanded banner / pull-down stretch
+ * - Selectable translucent Glassmorphic surface with specular top sheen & rim
  * - Single-pass premultiplied analytic rim & outer glow
  * Single-shader metaball stretch-drop and liquify bottom-drip math adapted from the
  * MIT-licensed expo-scroll-metaball project by rit3zh (https://github.com/rit3zh/expo-scroll-metaball).
@@ -30,6 +31,7 @@ object AgslSdfShader {
         uniform float uDripPhase;
         uniform float uDripMaxPx;
         uniform float uGlowIntensity;
+        uniform float uGlassMode;
         uniform float4 uFillColor;
         uniform float4 uGlowColor;
 
@@ -95,20 +97,34 @@ object AgslSdfShader {
                 d = smin(d, d2, dripK);
             }
 
-            // Anti-aliased solid island fill
-            float fillAlpha = 1.0 - smoothstep(-0.75, 0.75, d);
+            // Anti-aliased island shape coverage
+            float shapeMask = 1.0 - smoothstep(-0.75, 0.75, d);
 
             // Analytic rim + outer edge glow with single-pass premultiplied alpha
             float glow = clamp(uGlowIntensity, 0.0, 1.0) * uGlowColor.a;
+            float glass = clamp(uGlassMode, 0.0, 1.0);
             float rimFactor = exp(-abs(d) * 0.45) * 0.55 * glow;
             float outerHalo = exp(-max(d, 0.0) * 0.16) * 0.50 * glow;
 
             float3 interiorRgb = mix(uFillColor.rgb, uGlowColor.rgb, clamp(rimFactor, 0.0, 1.0));
-            float haloAlpha = clamp(outerHalo, 0.0, 1.0);
-            float invFill = 1.0 - fillAlpha;
+            float bodyAlpha = shapeMask * mix(1.0, clamp(uFillColor.a, 0.36, 0.78), glass);
 
-            float3 premulRgb = interiorRgb * fillAlpha + uGlowColor.rgb * (haloAlpha * invFill);
-            float outAlpha = clamp(fillAlpha + haloAlpha * invFill, 0.0, 1.0);
+            if (glass > 0.01) {
+                // Vertical frosted glass sheen & crisp specular highlight along top edge
+                float yFrac = clamp((fragCoord.y - (uPillCenter.y - uPillHalfSize.y)) / max(uPillHalfSize.y * 2.0, 1.0), 0.0, 1.0);
+                float topSheen = pow(1.0 - yFrac, 2.2) * 0.24 * glass;
+                float specularEdge = exp(-abs(d) * 0.85) * (0.52 - 0.28 * yFrac) * glass;
+                float innerTint = exp(-max(-d, 0.0) * 0.09) * 0.16 * glass;
+                interiorRgb = mix(interiorRgb, float3(0.92, 0.97, 1.0), clamp(topSheen + specularEdge, 0.0, 0.75));
+                interiorRgb = mix(interiorRgb, uGlowColor.rgb, clamp(innerTint * glow, 0.0, 0.35));
+                bodyAlpha = clamp(bodyAlpha + specularEdge * shapeMask * 0.35, 0.0, 0.96);
+            }
+
+            float haloAlpha = clamp(outerHalo, 0.0, 1.0);
+            float invBody = 1.0 - bodyAlpha;
+
+            float3 premulRgb = interiorRgb * bodyAlpha + uGlowColor.rgb * (haloAlpha * invBody);
+            float outAlpha = clamp(bodyAlpha + haloAlpha * invBody, 0.0, 1.0);
 
             return half4(half3(premulRgb), half(outAlpha));
         }
@@ -135,6 +151,7 @@ object AgslSdfShader {
         dripPhase: Float,
         dripMaxPx: Float,
         glowIntensity: Float,
+        glassMode: Boolean,
         fillColor: Color,
         glowColor: Color,
     ) {
@@ -150,6 +167,7 @@ object AgslSdfShader {
         shader.setFloatUniform("uDripPhase", dripPhase)
         shader.setFloatUniform("uDripMaxPx", dripMaxPx)
         shader.setFloatUniform("uGlowIntensity", glowIntensity)
+        shader.setFloatUniform("uGlassMode", if (glassMode) 1f else 0f)
         shader.setFloatUniform(
             "uFillColor",
             fillColor.red,

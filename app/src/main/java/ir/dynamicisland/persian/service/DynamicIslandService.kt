@@ -15,15 +15,13 @@ import android.provider.Settings
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -31,11 +29,16 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import ir.dynamicisland.persian.MainActivity
 import ir.dynamicisland.persian.R
+import ir.dynamicisland.persian.model.IslandActivity
 import ir.dynamicisland.persian.monitor.AudioMonitor
 import ir.dynamicisland.persian.monitor.BatteryMonitor
+import ir.dynamicisland.persian.monitor.BluetoothMonitor
 import ir.dynamicisland.persian.state.ActivityStackRegistry
+import ir.dynamicisland.persian.state.IslandActionRegistry
 import ir.dynamicisland.persian.ui.island.DynamicIslandView
 import ir.dynamicisland.persian.ui.theme.DynamicIslandTheme
+import ir.dynamicisland.persian.util.AppLanguage
+import ir.dynamicisland.persian.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,12 +56,14 @@ class DynamicIslandService : Service() {
     private var overlayLifecycleOwner: OverlayLifecycleOwner? = null
     private var batteryMonitor: BatteryMonitor? = null
     private var audioMonitor: AudioMonitor? = null
+    private var bluetoothMonitor: BluetoothMonitor? = null
     private var overlayLayoutParams: WindowManager.LayoutParams? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        ActivityStackRegistry.ensureInitialized(this)
         createNotificationChannel()
         startForegroundCompat()
 
@@ -70,6 +75,8 @@ class DynamicIslandService : Service() {
 
         batteryMonitor = BatteryMonitor(this, stackManager).also { it.start() }
         audioMonitor = AudioMonitor(this, stackManager, serviceScope).also { it.start() }
+        bluetoothMonitor = BluetoothMonitor(this, stackManager).also { it.start() }
+
         if (attachOverlay()) {
             stackManager.setServiceRunning(true)
         } else {
@@ -93,6 +100,7 @@ class DynamicIslandService : Service() {
     override fun onDestroy() {
         batteryMonitor?.stop()
         audioMonitor?.stop()
+        bluetoothMonitor?.stop()
         detachOverlay()
         stackManager.setServiceRunning(false)
         serviceScope.cancel()
@@ -111,22 +119,39 @@ class DynamicIslandService : Service() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val uiState by stackManager.state.collectAsState()
-                DynamicIslandTheme {
+                DynamicIslandTheme(language = uiState.settings.language) {
                     DynamicIslandView(
                         state = uiState,
                         onToggleExpand = { stackManager.toggleExpanded() },
                         onCollapse = { stackManager.setExpanded(false) },
+                        onToggleMinimal = { stackManager.toggleMinimal() },
                         onCycleStack = { step -> stackManager.cyclePrimaryActivity(step) },
                         onFocusActivity = { id -> stackManager.focusActivity(id) },
                         onDismissActivity = { id -> stackManager.removeActivity(id) },
                         onToggleCardMode = { stackManager.toggleExpandedCardMode() },
                         onToggleMute = { audioMonitor?.toggleMute() },
-                        modifier = Modifier.padding(top = uiState.settings.topOffsetDp.dp),
+                        onMediaPlayPause = { audioMonitor?.playPause() },
+                        onMediaNext = { audioMonitor?.skipNext() },
+                        onMediaPrevious = { audioMonitor?.skipPrevious() },
+                        onAcceptCall = { call ->
+                            if (!IslandActionRegistry.trigger(call.acceptActionKey)) {
+                                stackManager.acceptCall(call.id)
+                            }
+                        },
+                        onDeclineCall = { call ->
+                            IslandActionRegistry.trigger(call.declineActionKey)
+                            stackManager.removeActivity(call.id)
+                        },
+                        onToggleCallSpeaker = { call -> stackManager.toggleCallSpeaker(call.id) },
+                        onToggleCallMute = { call -> stackManager.toggleCallMute(call.id) },
+                        onToggleTimerPause = { timerId -> stackManager.toggleTimerPaused(timerId) },
+                        onOpenActivity = { activity -> openActivitySource(activity) },
                     )
                 }
             }
         }
 
+        val initialState = stackManager.state.value
         val rootContainer = OutsideTouchFrameLayout(
             context = themedContext,
             onOutsideTouch = {
@@ -135,6 +160,7 @@ class DynamicIslandService : Service() {
                 }
             }
         ).apply {
+            visibility = if (initialState.isVisible) View.VISIBLE else View.GONE
             setViewTreeLifecycleOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
@@ -147,20 +173,26 @@ class DynamicIslandService : Service() {
             )
         }
 
+        val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+
         val layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            if (initialState.isVisible) {
+                baseFlags
+            } else {
+                baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            },
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = 0
-            y = 0
+            x = initialState.settings.offsetXPx
+            y = initialState.settings.offsetYPx
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -172,7 +204,7 @@ class DynamicIslandService : Service() {
             overlayRoot = rootContainer
             overlayComposeView = composeView
             overlayLayoutParams = layoutParams
-            observeTouchability(wm, rootContainer, layoutParams)
+            observeOverlayState(wm, rootContainer, layoutParams)
             true
         } catch (ignored: Exception) {
             composeView.disposeComposition()
@@ -182,30 +214,68 @@ class DynamicIslandService : Service() {
         }
     }
 
-    private fun observeTouchability(
+    private fun observeOverlayState(
         wm: WindowManager,
         root: FrameLayout,
         params: WindowManager.LayoutParams,
     ) {
         serviceScope.launch {
-            var lastTouchable: Boolean? = null
+            var lastVisible: Boolean? = null
+            var lastOffsetX: Int? = null
+            var lastOffsetY: Int? = null
+            var lastLanguage: AppLanguage? = stackManager.state.value.settings.language
+
             stackManager.state.collect { uiState ->
-                val touchable = uiState.activities.isNotEmpty()
-                if (touchable != lastTouchable) {
-                    lastTouchable = touchable
-                    params.flags = if (touchable) {
+                val visible = uiState.isVisible
+                val offsetX = uiState.settings.offsetXPx
+                val offsetY = uiState.settings.offsetYPx
+                var layoutChanged = false
+
+                if (visible != lastVisible) {
+                    lastVisible = visible
+                    root.visibility = if (visible) View.VISIBLE else View.GONE
+                    params.flags = if (visible) {
                         params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                     } else {
                         params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     }
+                    layoutChanged = true
+                }
+
+                if (offsetX != lastOffsetX || offsetY != lastOffsetY) {
+                    lastOffsetX = offsetX
+                    lastOffsetY = offsetY
+                    params.x = offsetX
+                    params.y = offsetY
+                    layoutChanged = true
+                }
+
+                if (layoutChanged) {
                     try {
                         wm.updateViewLayout(root, params)
                     } catch (ignored: IllegalArgumentException) {
                         // Overlay already detached
                     }
                 }
+
+                if (uiState.settings.language != lastLanguage) {
+                    lastLanguage = uiState.settings.language
+                    refreshForegroundNotification(uiState.settings.language)
+                }
             }
         }
+    }
+
+    private fun openActivitySource(activity: IslandActivity) {
+        if (IslandActionRegistry.trigger(activity.contentIntentKey)) {
+            stackManager.setExpanded(false)
+            return
+        }
+        val pkg = activity.packageName ?: return
+        val launchIntent = packageManager.getLaunchIntentForPackage(pkg) ?: return
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(launchIntent) }
+        stackManager.setExpanded(false)
     }
 
     private fun detachOverlay() {
@@ -227,7 +297,7 @@ class DynamicIslandService : Service() {
     }
 
     private fun startForegroundCompat() {
-        val notification = buildNotification()
+        val notification = buildNotification(stackManager.state.value.settings.language)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 NOTIFICATION_ID,
@@ -239,7 +309,13 @@ class DynamicIslandService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification {
+    private fun refreshForegroundNotification(language: AppLanguage) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIFICATION_ID, buildNotification(language))
+    }
+
+    private fun buildNotification(language: AppLanguage): Notification {
+        val localized = LocaleHelper.createLocalizedContext(this, language)
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -262,23 +338,28 @@ class DynamicIslandService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_island_notification)
-            .setContentTitle(getString(R.string.service_notification_title))
-            .setContentText(getString(R.string.service_notification_text))
+            .setContentTitle(localized.getString(R.string.service_notification_title))
+            .setContentText(localized.getString(R.string.service_notification_text))
             .setOngoing(true)
             .setContentIntent(pendingOpen)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "توقف", pendingStop)
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                localized.getString(R.string.action_stop),
+                pendingStop
+            )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
     private fun createNotificationChannel() {
+        val localized = LocaleHelper.createLocalizedContext(this, stackManager.state.value.settings.language)
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            getString(R.string.service_channel_name),
+            localized.getString(R.string.service_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = getString(R.string.service_channel_description)
+            description = localized.getString(R.string.service_channel_description)
             setShowBadge(false)
         }
         nm.createNotificationChannel(channel)

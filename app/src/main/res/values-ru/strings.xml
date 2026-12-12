@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="notification_listener_label">Служба уведомлений Dynamic Island</string>
+    <string name="service_channel_name">Служба Dynamic Island</string>
+    <string name="service_channel_description">Поддерживает наложение Dynamic Island готовым к событиям</string>
+    <string name="service_notification_title">Dynamic Island активен</string>
+    <string name="service_notification_text">Нажмите, чтобы открыть настройки или остановить</string>
+    <string name="action_stop">Стоп</string>
+
+    <string name="main_subtitle">Живой предпросмотр (Вниз / Удержание: Развернуть • Вверх: Свернуть • Вбок: Переключить)</string>
+    <string name="preview_idle_hint">Остров скрыт в режиме ожидания — запустите тест ниже</string>
+    <string name="btn_start_island">Запустить</string>
+    <string name="btn_stop_service">Остановить</string>
+    <string name="engine_title">Движок Gooey, Liquify и Genie активен</string>
+    <string name="tier_agsl_name">Шейдер AGSL SDF с подсветкой краёв</string>
+    <string name="tier_render_effect_name">Эффект размытия RenderEffect</string>
+    <string name="tier_canvas_metaball_name">Точные кривые Безье Metaball</string>
+
+    <string name="section_permissions">Разрешения</string>
+    <string name="perm_overlay">Поверх других приложений (Обязательно)</string>
+    <string name="perm_notifications">Уведомление фоновой службы</string>
+    <string name="perm_notification_listener">Доступ к уведомлениям (Музыка, Звонки)</string>
+    <string name="perm_bluetooth">Устройства Bluetooth поблизости (Опц.)</string>
+    <string name="perm_btn_configure">Настроить</string>
+    <string name="perm_btn_request">Запросить</string>
+    <string name="perm_btn_enable">Включить</string>
+    <string name="perm_status_active">Активно</string>
+
+    <string name="section_language">Язык</string>
+    <string name="language_subtitle">Применяется мгновенно без перезапуска</string>
+
+    <string name="section_appearance">Внешний вид и поведение</string>
+    <string name="label_expanded_card_mode">Вид развёрнутых карточек</string>
+    <string name="card_mode_stack">Стопка</string>
+    <string name="card_mode_carousel">Карусель</string>
+    <string name="label_glass_mode">Стеклянный режим (Glass)</string>
+    <string name="label_glass_mode_desc">Полупрозрачное стекло с бликом по краю</string>
+    <string name="label_hide_when_idle">Полностью скрывать в покое</string>
+    <string name="label_hide_when_idle_desc">Появляется при событиях и скрывается при бездействии</string>
+    <string name="label_auto_hide_delay">Автоскрытие через: %1$s с</string>
+    <string name="label_liquify_drips">Жидкие капли края (Liquify)</string>
+    <string name="label_haptic_feedback">Виброотклик (Haptic)</string>
+    <string name="label_glow_intensity">Яркость свечения края: %1$s</string>
+
+    <string name="section_pixel_layout">Точная настройка позиции и размера (px)</string>
+    <string name="pixel_layout_subtitle">Шаг 1 px, сохраняется и применяется в реальном времени</string>
+    <string name="label_offset_x_px">Смещение X (px)</string>
+    <string name="label_offset_y_px">Смещение Y (px)</string>
+    <string name="label_width_px">Ширина компактного (px)</string>
+    <string name="label_height_px">Высота компактного (px)</string>
+    <string name="btn_reset_layout">Сбросить</string>
+    <string name="unit_px">px</string>
+
+    <string name="section_live_demos">Тест живых событий</string>
+    <string name="demo_music">Музыка</string>
+    <string name="demo_incoming_call">Звонок</string>
+    <string name="demo_timer">Таймер</string>
+    <string name="demo_charging">Зарядка</string>
+    <string name="demo_bluetooth">Bluetooth</string>
+    <string name="demo_face_id">Face ID</string>
+    <string name="demo_navigation">Навигация</string>
+    <string name="demo_live_score">Счёт</string>
+    <string name="demo_payment">Оплата</string>
+    <string name="demo_notification">Уведомление</string>
+    <string name="demo_clear_all">Очистить все (Скрыть)</string>
+
+    <string name="island_idle_title">Dynamic Island</string>
+    <string name="island_live_activity">Активность</string>
+    <string name="island_hint_multi">Вбок: Переключить • Вверх: Скрыть</string>
+    <string name="island_hint_single">Свайп вверх: Свернуть в остров</string>
+    <string name="island_live_count">Активно: %1$s</string>
+    <string name="island_btn_dismiss">Скрыть</string>
+    <string name="island_btn_open">Открыть</string>
+    <string name="island_cd_toggle_mode">Сменить вид карточек</string>
+    <string name="island_cd_cycle">Переключить активность</string>
+    <string name="island_cd_collapse">Свернуть карточку</string>
+    <string name="island_cd_expand_label">Развернуть Dynamic Island</string>
+    <string name="island_cd_mute">Выключить/включить звук</string>
+    <string name="island_cd_play_pause">Воспроизведение/пауза</string>
+    <string name="island_cd_previous">Предыдущий трек</string>
+    <string name="island_cd_next">Следующий трек</string>
+    <string name="island_cd_accept_call">Принять вызов</string>
+    <string name="island_cd_decline_call">Отклонить вызов</string>
+    <string name="island_cd_hang_up">Завершить вызов</string>
+    <string name="island_cd_speaker">Громкая связь</string>
+    <string name="island_cd_pause_timer">Пауза таймера</string>
+    <string name="island_cd_resume_timer">Продолжить таймер</string>
+
+    <string name="act_charging">Зарядка</string>
+    <string name="act_battery">Батарея</string>
+    <string name="act_low_battery">Низкий заряд</string>
+    <string name="act_charge_ac">Сетевое ЗУ</string>
+    <string name="act_charge_usb">USB-питание</string>
+    <string name="act_charge_wireless">Беспроводная</string>
+    <string name="act_charge_none">От батареи</string>
+    <string name="act_temp_format">%1$s • %2$s</string>
+    <string name="act_media_playing">Воспроизводится</string>
+    <string name="act_media_paused">Пауза</string>
+    <string name="act_silent_mode">Без звука</string>
+    <string name="act_vibrate_mode">Вибрация</string>
+    <string name="act_sound">Громкость</string>
+    <string name="act_ringer_normal">Звонок вкл.</string>
+    <string name="act_ringer_vibrate">Вибрация</string>
+    <string name="act_ringer_silent">Тихо</string>
+    <string name="act_call_incoming">Входящий вызов</string>
+    <string name="act_call_ongoing">Разговор</string>
+    <string name="act_call_accept">Ответить</string>
+    <string name="act_call_decline">Сбросить</string>
+    <string name="act_call_end">Завершить</string>
+    <string name="act_timer_remaining">%1$s из %2$s</string>
+    <string name="act_timer_paused">Пауза</string>
+    <string name="act_bt_connected">Подключено</string>
+    <string name="act_bt_disconnected">Отключено</string>
+    <string name="act_bt_battery">Заряд %1$s</string>
+    <string name="act_faceid_scanning">Проверка…</string>
+    <string name="act_faceid_unlocked">Разблокировано</string>
+    <string name="act_faceid_title">Face ID</string>
+    <string name="act_nav_eta">Прибытие %1$s</string>
+    <string name="act_score_live">LIVE</string>
+    <string name="act_payment_paid">Оплата выполнена</string>
+    <string name="act_payment_failed">Оплата отклонена</string>
+    <string name="act_notification_badge">Новое</string>
+</resources>

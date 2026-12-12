@@ -19,8 +19,8 @@ android {
         applicationId = "ir.dynamicisland.persian"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -143,7 +143,7 @@ val downloadVazirmatn = tasks.register("downloadVazirmatn") {
                         connectTimeout = 6_000
                         readTimeout = 8_000
                         instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "DynamicIslandPersian-GradleBuild")
+                        setRequestProperty("User-Agent", "DynamicIsland-GradleBuild")
                     }
                     if (connection.responseCode == HttpURLConnection.HTTP_OK) {
                         val bytes = connection.inputStream.use { it.readBytes() }

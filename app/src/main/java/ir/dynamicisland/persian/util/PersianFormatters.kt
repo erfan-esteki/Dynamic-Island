@@ -17,12 +17,29 @@ object PersianFormatters {
         return out.toString()
     }
 
+    fun formatDigits(input: String, language: AppLanguage): String {
+        return if (language == AppLanguage.PERSIAN) toPersianDigits(input) else input
+    }
+
     fun formatPercent(value: Int): String {
         val clamped = value.coerceIn(0, 100)
         return "${toPersianDigits(clamped.toString())}٪"
     }
 
+    fun formatPercent(value: Int, language: AppLanguage): String {
+        val clamped = value.coerceIn(0, 100)
+        return if (language == AppLanguage.PERSIAN) {
+            "${toPersianDigits(clamped.toString())}٪"
+        } else {
+            "$clamped%"
+        }
+    }
+
     fun formatDurationSeconds(totalSeconds: Long): String {
+        return formatDurationSeconds(totalSeconds, AppLanguage.PERSIAN)
+    }
+
+    fun formatDurationSeconds(totalSeconds: Long, language: AppLanguage): String {
         val safe = totalSeconds.coerceAtLeast(0L)
         val hours = safe / 3600L
         val minutes = (safe % 3600L) / 60L
@@ -32,11 +49,15 @@ object PersianFormatters {
         } else {
             String.format(Locale.US, "%02d:%02d", minutes, seconds)
         }
-        return toPersianDigits(raw)
+        return formatDigits(raw, language)
     }
 
     fun formatTemperatureCelsius(tempTenthsCelsius: Int): String {
+        return formatTemperatureCelsius(tempTenthsCelsius, AppLanguage.PERSIAN)
+    }
+
+    fun formatTemperatureCelsius(tempTenthsCelsius: Int, language: AppLanguage): String {
         val whole = tempTenthsCelsius / 10
-        return "${toPersianDigits(whole.toString())}°C"
+        return "${formatDigits(whole.toString(), language)}°C"
     }
 }

@@ -16,12 +16,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.dynamicisland.persian.model.ChargeSource
 import ir.dynamicisland.persian.model.ExpandedCardMode
 import ir.dynamicisland.persian.model.IslandActivity
+import ir.dynamicisland.persian.model.IslandSettings
 import ir.dynamicisland.persian.model.IslandUiState
 import ir.dynamicisland.persian.model.RingerState
 import ir.dynamicisland.persian.rendering.GooeyRenderTier
 import ir.dynamicisland.persian.ui.island.DynamicIslandView
 import ir.dynamicisland.persian.ui.island.IslandTestTags
 import ir.dynamicisland.persian.ui.theme.DynamicIslandTheme
+import ir.dynamicisland.persian.util.AppLanguage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,12 +34,16 @@ class DynamicIslandUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun sampleStackedState(expanded: Boolean = false): IslandUiState {
+    private fun sampleStackedState(
+        expanded: Boolean = false,
+        language: AppLanguage = AppLanguage.ENGLISH,
+        glassMode: Boolean = false,
+    ): IslandUiState {
         val audio = IslandActivity.Audio(
-            isPlaying = true,
+            isPlaying = false,
             volumePercent = 70,
             ringerMode = RingerState.NORMAL,
-            trackTitle = "پخش موسیقی",
+            trackTitle = "Now Playing",
             updatedAtMillis = 200L,
         )
         val battery = IslandActivity.Battery(
@@ -50,15 +56,43 @@ class DynamicIslandUiTest {
             activities = listOf(audio, battery),
             primaryActivityId = audio.id,
             isExpanded = expanded,
+            settings = IslandSettings(
+                language = language,
+                glassMode = glassMode,
+            ),
         )
     }
 
     @Test
-    fun compactPillDisplaysPersianContentAndSatelliteForStackedActivities() {
-        val state = sampleStackedState()
+    fun idleStateHidesIslandCompletelyWhenHideWhenIdleEnabled() {
+        val idleState = IslandUiState(
+            activities = emptyList(),
+            settings = IslandSettings(hideWhenIdle = true),
+        )
 
         composeRule.setContent {
-            DynamicIslandTheme {
+            DynamicIslandTheme(language = AppLanguage.ENGLISH) {
+                DynamicIslandView(
+                    state = idleState,
+                    onToggleExpand = {},
+                    onCollapse = {},
+                    onCycleStack = {},
+                    onFocusActivity = {},
+                    onDismissActivity = {},
+                    renderTier = GooeyRenderTier.CANVAS_METABALL_NECK,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(IslandTestTags.ROOT).assertDoesNotExist()
+    }
+
+    @Test
+    fun compactPillDisplaysEnglishDefaultContentAndSatelliteForStackedActivities() {
+        val state = sampleStackedState(language = AppLanguage.ENGLISH)
+
+        composeRule.setContent {
+            DynamicIslandTheme(language = AppLanguage.ENGLISH) {
                 DynamicIslandView(
                     state = state,
                     onToggleExpand = {},
@@ -73,16 +107,16 @@ class DynamicIslandUiTest {
 
         composeRule.onNodeWithTag(IslandTestTags.COMPACT_PILL).assertIsDisplayed()
         composeRule.onNodeWithTag(IslandTestTags.SATELLITE).assertIsDisplayed()
-        composeRule.onNodeWithText("پخش موسیقی").assertIsDisplayed()
-        composeRule.onNodeWithText("۷۰٪").assertIsDisplayed()
+        composeRule.onNodeWithText("Now Playing").assertIsDisplayed()
+        composeRule.onNodeWithText("70%").assertIsDisplayed()
     }
 
     @Test
     fun longPressExpandsCardAndGenieCollapseReturnsToCompactPill() {
-        var state by mutableStateOf(sampleStackedState())
+        var state by mutableStateOf(sampleStackedState(glassMode = true))
 
         composeRule.setContent {
-            DynamicIslandTheme {
+            DynamicIslandTheme(language = state.settings.language) {
                 DynamicIslandView(
                     state = state,
                     onToggleExpand = { state = state.copy(isExpanded = !state.isExpanded) },
@@ -108,7 +142,7 @@ class DynamicIslandUiTest {
         var state by mutableStateOf(sampleStackedState())
 
         composeRule.setContent {
-            DynamicIslandTheme {
+            DynamicIslandTheme(language = state.settings.language) {
                 DynamicIslandView(
                     state = state,
                     onToggleExpand = { state = state.copy(isExpanded = !state.isExpanded) },
@@ -133,20 +167,17 @@ class DynamicIslandUiTest {
     }
 
     @Test
-    fun tappingSatelliteCyclesPrimaryActivityInStack() {
-        var state by mutableStateOf(sampleStackedState())
+    fun tappingSatelliteFocusesSecondaryActivityInPersianRtl() {
+        var state by mutableStateOf(sampleStackedState(language = AppLanguage.PERSIAN))
 
         composeRule.setContent {
-            DynamicIslandTheme {
+            DynamicIslandTheme(language = AppLanguage.PERSIAN) {
                 DynamicIslandView(
                     state = state,
                     onToggleExpand = {},
                     onCollapse = {},
-                    onCycleStack = {
-                        val nextId = state.secondaryActivity?.id ?: state.primaryActivityId
-                        state = state.copy(primaryActivityId = nextId)
-                    },
-                    onFocusActivity = {},
+                    onCycleStack = {},
+                    onFocusActivity = { id -> state = state.copy(primaryActivityId = id) },
                     onDismissActivity = {},
                     renderTier = GooeyRenderTier.CANVAS_METABALL_NECK,
                 )
@@ -160,10 +191,10 @@ class DynamicIslandUiTest {
 
     @Test
     fun expandedModeTogglesBetweenStackAndCarouselAndSwipesUpToGenieDismiss() {
-        var state by mutableStateOf(sampleStackedState(expanded = true))
+        var state by mutableStateOf(sampleStackedState(expanded = true, language = AppLanguage.ENGLISH))
 
         composeRule.setContent {
-            DynamicIslandTheme {
+            DynamicIslandTheme(language = AppLanguage.ENGLISH) {
                 DynamicIslandView(
                     state = state,
                     onToggleExpand = {},
@@ -191,14 +222,14 @@ class DynamicIslandUiTest {
             }
         }
 
-        composeRule.onNodeWithText("پشته").assertIsDisplayed()
+        composeRule.onNodeWithText("Stack").assertIsDisplayed()
         composeRule.onNodeWithTag(IslandTestTags.MODE_TOGGLE_BUTTON).performClick()
-        composeRule.onNodeWithText("چرخ‌وفلک").assertIsDisplayed()
+        composeRule.onNodeWithText("Carousel").assertIsDisplayed()
 
         composeRule.onNodeWithTag(IslandTestTags.ACTIVE_CARD)
             .performTouchInput { swipeUp() }
 
-        composeRule.onNodeWithText("در حال شارژ").assertIsDisplayed()
-        composeRule.onNodeWithText("۸۸٪").assertIsDisplayed()
+        composeRule.onNodeWithText("Charging").assertIsDisplayed()
+        composeRule.onNodeWithText("88%").assertIsDisplayed()
     }
 }

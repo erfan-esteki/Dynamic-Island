@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="notification_listener_label">Dynamic Island Benachrichtigungsdienst</string>
+    <string name="service_channel_name">Dynamic Island Dienst</string>
+    <string name="service_channel_description">Hält das Dynamic Island Overlay für Live-Ereignisse bereit</string>
+    <string name="service_notification_title">Dynamic Island ist aktiv</string>
+    <string name="service_notification_text">Tippen für Einstellungen oder zum Beenden</string>
+    <string name="action_stop">Stoppen</string>
+
+    <string name="main_subtitle">Live-Vorschau (Nach unten / Halten: Erweitern • Nach oben: Einklappen • Seitlich: Wechseln)</string>
+    <string name="preview_idle_hint">Im Leerlauf komplett ausgeblendet — unten ein Demo-Ereignis starten</string>
+    <string name="btn_start_island">Starten</string>
+    <string name="btn_stop_service">Beenden</string>
+    <string name="engine_title">Gooey-, Liquify- &amp; Genie-Engine aktiv</string>
+    <string name="tier_agsl_name">AGSL SDF Shader mit Randleuchten</string>
+    <string name="tier_render_effect_name">RenderEffect Unschärfe-Filter</string>
+    <string name="tier_canvas_metaball_name">Exakte kubische Bézier-Metaballs</string>
+
+    <string name="section_permissions">Berechtigungen</string>
+    <string name="perm_overlay">Über anderen Apps einblenden (Erforderlich)</string>
+    <string name="perm_notifications">Vordergrunddienst-Benachrichtigung</string>
+    <string name="perm_notification_listener">Benachrichtigungszugriff (Musik, Anrufe)</string>
+    <string name="perm_bluetooth">Bluetooth-Geräte in der Nähe (Optional)</string>
+    <string name="perm_btn_configure">Einrichten</string>
+    <string name="perm_btn_request">Anfordern</string>
+    <string name="perm_btn_enable">Aktivieren</string>
+    <string name="perm_status_active">Aktiv</string>
+
+    <string name="section_language">Sprache</string>
+    <string name="language_subtitle">Wird sofort ohne Neustart angewendet</string>
+
+    <string name="section_appearance">Darstellung &amp; Verhalten</string>
+    <string name="label_expanded_card_mode">Ansicht erweiterter Karten</string>
+    <string name="card_mode_stack">Stapel</string>
+    <string name="card_mode_carousel">Karussell</string>
+    <string name="label_glass_mode">Glas-Modus (Glass)</string>
+    <string name="label_glass_mode_desc">Lichtdurchlässige Glas-Optik mit Glanzkante</string>
+    <string name="label_hide_when_idle">Im Leerlauf komplett ausblenden</string>
+    <string name="label_hide_when_idle_desc">Erscheint nur bei Ereignissen und blendet automatisch aus</string>
+    <string name="label_auto_hide_delay">Automatisch ausblenden: %1$s s</string>
+    <string name="label_liquify_drips">Flüssige Tropfenkante (Liquify)</string>
+    <string name="label_haptic_feedback">Haptisches Feedback</string>
+    <string name="label_glow_intensity">Randleuchten-Intensität: %1$s</string>
+
+    <string name="section_pixel_layout">Pixelgenaue Position &amp; Größe (px)</string>
+    <string name="pixel_layout_subtitle">1-px-Schritte, gespeichert und live auf das Overlay angewendet</string>
+    <string name="label_offset_x_px">X-Versatz (px)</string>
+    <string name="label_offset_y_px">Y-Versatz (px)</string>
+    <string name="label_width_px">Kompakte Breite (px)</string>
+    <string name="label_height_px">Kompakte Höhe (px)</string>
+    <string name="btn_reset_layout">Zurücksetzen</string>
+    <string name="unit_px">px</string>
+
+    <string name="section_live_demos">Live-Aktivitäten testen</string>
+    <string name="demo_music">Musik</string>
+    <string name="demo_incoming_call">Anruf</string>
+    <string name="demo_timer">Timer</string>
+    <string name="demo_charging">Laden</string>
+    <string name="demo_bluetooth">Bluetooth</string>
+    <string name="demo_face_id">Face ID</string>
+    <string name="demo_navigation">Navigation</string>
+    <string name="demo_live_score">Live-Stand</string>
+    <string name="demo_payment">Zahlung</string>
+    <string name="demo_notification">Meldung</string>
+    <string name="demo_clear_all">Alle löschen (Leerlauf)</string>
+
+    <string name="island_idle_title">Dynamic Island</string>
+    <string name="island_live_activity">Live-Aktivität</string>
+    <string name="island_hint_multi">Seitlich: Wechseln • Oben: Schließen</string>
+    <string name="island_hint_single">Nach oben wischen: Einklappen</string>
+    <string name="island_live_count">Aktiv: %1$s</string>
+    <string name="island_btn_dismiss">Entfernen</string>
+    <string name="island_btn_open">Öffnen</string>
+    <string name="island_cd_toggle_mode">Kartenansicht wechseln</string>
+    <string name="island_cd_cycle">Aktivität wechseln</string>
+    <string name="island_cd_collapse">Karte einklappen</string>
+    <string name="island_cd_expand_label">Dynamic Island Karte erweitern</string>
+    <string name="island_cd_mute">Stumm umschalten</string>
+    <string name="island_cd_play_pause">Wiedergabe oder Pause</string>
+    <string name="island_cd_previous">Vorheriger Titel</string>
+    <string name="island_cd_next">Nächster Titel</string>
+    <string name="island_cd_accept_call">Anruf annehmen</string>
+    <string name="island_cd_decline_call">Anruf ablehnen</string>
+    <string name="island_cd_hang_up">Auflegen</string>
+    <string name="island_cd_speaker">Lautsprecher</string>
+    <string name="island_cd_pause_timer">Timer pausieren</string>
+    <string name="island_cd_resume_timer">Timer fortsetzen</string>
+
+    <string name="act_charging">Lädt</string>
+    <string name="act_battery">Akku</string>
+    <string name="act_low_battery">Akku schwach</string>
+    <string name="act_charge_ac">Netzteil</string>
+    <string name="act_charge_usb">USB-Ladung</string>
+    <string name="act_charge_wireless">Kabellos</string>
+    <string name="act_charge_none">Akkubetrieb</string>
+    <string name="act_temp_format">%1$s • %2$s</string>
+    <string name="act_media_playing">Wiedergabe</string>
+    <string name="act_media_paused">Pausiert</string>
+    <string name="act_silent_mode">Lautlos</string>
+    <string name="act_vibrate_mode">Vibrieren</string>
+    <string name="act_sound">Lautstärke</string>
+    <string name="act_ringer_normal">Klingelton</string>
+    <string name="act_ringer_vibrate">Vibrieren</string>
+    <string name="act_ringer_silent">Lautlos</string>
+    <string name="act_call_incoming">Eingehender Anruf</string>
+    <string name="act_call_ongoing">Aktiver Anruf</string>
+    <string name="act_call_accept">Annehmen</string>
+    <string name="act_call_decline">Ablehnen</string>
+    <string name="act_call_end">Beenden</string>
+    <string name="act_timer_remaining">%1$s von %2$s</string>
+    <string name="act_timer_paused">Pausiert</string>
+    <string name="act_bt_connected">Verbunden</string>
+    <string name="act_bt_disconnected">Getrennt</string>
+    <string name="act_bt_battery">%1$s Akku</string>
+    <string name="act_faceid_scanning">Prüfung…</string>
+    <string name="act_faceid_unlocked">Entsperrt</string>
+    <string name="act_faceid_title">Face ID</string>
+    <string name="act_nav_eta">Ankunft %1$s</string>
+    <string name="act_score_live">LIVE</string>
+    <string name="act_payment_paid">Zahlung bestätigt</string>
+    <string name="act_payment_failed">Zahlung abgelehnt</string>
+    <string name="act_notification_badge">Info</string>
+</resources>

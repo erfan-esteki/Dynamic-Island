@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">جزیره پویا</string>
+    <string name="notification_listener_label">شنونده اعلان جزیره پویا</string>
+    <string name="service_channel_name">سرویس جزیره پویا</string>
+    <string name="service_channel_description">آماده نگه داشتن جزیره پویا برای نمایش هنگام رویدادهای زنده</string>
+    <string name="service_notification_title">جزیره پویا فعال است</string>
+    <string name="service_notification_text">برای تنظیمات یا توقف سرویس لمس کنید</string>
+    <string name="action_stop">توقف</string>
+
+    <string name="main_subtitle">پیش‌نمایش زنده (کشیدن به پایین یا نگه‌داشتن: بازشدن • کشیدن به بالا: جمع‌شدن/حذف • کشیدن افقی: جابه‌جایی)</string>
+    <string name="preview_idle_hint">جزیره در حالت بیکار کاملاً مخفی است — یکی از رویدادهای آزمایشی زیر را بزنید</string>
+    <string name="btn_start_island">شروع جزیره پویا</string>
+    <string name="btn_stop_service">توقف سرویس</string>
+    <string name="engine_title">موتور Gooey، لبه مایع و افکت Genie فعال</string>
+    <string name="tier_agsl_name">شیدر AGSL SDF با درخشش لبه</string>
+    <string name="tier_render_effect_name">افکت محوشدگی RenderEffect</string>
+    <string name="tier_canvas_metaball_name">منحنی بزیه دقیق Metaball</string>
+
+    <string name="section_permissions">مجوزها</string>
+    <string name="perm_overlay">نمایش روی سایر برنامه‌ها (الزامی)</string>
+    <string name="perm_notifications">اعلان سرویس پس‌زمینه</string>
+    <string name="perm_notification_listener">دسترسی به اعلان‌ها (موسیقی، تماس، هشدارها)</string>
+    <string name="perm_bluetooth">دستگاه‌های بلوتوث نزدیک (اختیاری)</string>
+    <string name="perm_btn_configure">تنظیم</string>
+    <string name="perm_btn_request">درخواست</string>
+    <string name="perm_btn_enable">فعال‌سازی</string>
+    <string name="perm_status_active">فعال</string>
+
+    <string name="section_language">زبان برنامه</string>
+    <string name="language_subtitle">اعمال فوری بدون نیاز به راه‌اندازی مجدد</string>
+
+    <string name="section_appearance">ظاهر و رفتار</string>
+    <string name="label_expanded_card_mode">نمای کارت‌های بازشده</string>
+    <string name="card_mode_stack">پشته</string>
+    <string name="card_mode_carousel">چرخ‌وفلک</string>
+    <string name="label_glass_mode">حالت شیشه‌ای (Glass Mode)</string>
+    <string name="label_glass_mode_desc">سطح نیمه‌شفاف شیشه‌ای با درخشش لبه</string>
+    <string name="label_hide_when_idle">مخفی‌سازی کامل هنگام بیکاری</string>
+    <string name="label_hide_when_idle_desc">تنها هنگام رویدادها ظاهر شده و پس از عدم فعالیت محو می‌شود</string>
+    <string name="label_auto_hide_delay">زمان محوشدن خودکار: %1$s ثانیه</string>
+    <string name="label_liquify_drips">لبه مایع و قطره‌ای (Liquify)</string>
+    <string name="label_haptic_feedback">بازخورد لرزشی (Haptic)</string>
+    <string name="label_glow_intensity">شدت درخشش لبه: %1$s</string>
+
+    <string name="section_pixel_layout">تنظیم دقیق پیکسلی موقعیت و اندازه</string>
+    <string name="pixel_layout_subtitle">گام‌های ۱ پیکسلی، ذخیره دائمی و اعمال زنده روی جزیره</string>
+    <string name="label_offset_x_px">جابه‌جایی افقی X (پیکسل)</string>
+    <string name="label_offset_y_px">فاصله عمودی Y (پیکسل)</string>
+    <string name="label_width_px">عرض حالت فشرده (پیکسل)</string>
+    <string name="label_height_px">ارتفاع حالت فشرده (پیکسل)</string>
+    <string name="btn_reset_layout">بازنشانی پیش‌فرض</string>
+    <string name="unit_px">px</string>
+
+    <string name="section_live_demos">آزمایش فعالیت‌های زنده</string>
+    <string name="demo_music">موسیقی</string>
+    <string name="demo_incoming_call">تماس</string>
+    <string name="demo_timer">تایمر</string>
+    <string name="demo_charging">شارژ</string>
+    <string name="demo_bluetooth">بلوتوث</string>
+    <string name="demo_face_id">فیس‌آیدی</string>
+    <string name="demo_navigation">مسیریابی</string>
+    <string name="demo_live_score">نتیجه زنده</string>
+    <string name="demo_payment">پرداخت</string>
+    <string name="demo_notification">اعلان</string>
+    <string name="demo_clear_all">پاک کردن همه (حالت بیکار)</string>
+
+    <string name="island_idle_title">جزیره پویا</string>
+    <string name="island_live_activity">فعالیت زنده</string>
+    <string name="island_hint_multi">افقی: جابه‌جایی • بالا: بلعیدن</string>
+    <string name="island_hint_single">کشیدن به بالا: بلعیدن در جزیره</string>
+    <string name="island_live_count">زنده: %1$s</string>
+    <string name="island_btn_dismiss">حذف</string>
+    <string name="island_btn_open">باز کردن</string>
+    <string name="island_cd_toggle_mode">تغییر حالت نمایش کارت‌ها</string>
+    <string name="island_cd_cycle">جابه‌جایی فعالیت زنده</string>
+    <string name="island_cd_collapse">جمع کردن کارت</string>
+    <string name="island_cd_expand_label">گسترش کارت جزیره پویا</string>
+    <string name="island_cd_mute">تغییر وضعیت سکوت</string>
+    <string name="island_cd_play_pause">پخش یا توقف</string>
+    <string name="island_cd_previous">قطعه قبلی</string>
+    <string name="island_cd_next">قطعه بعدی</string>
+    <string name="island_cd_accept_call">پاسخ به تماس</string>
+    <string name="island_cd_decline_call">رد تماس</string>
+    <string name="island_cd_hang_up">پایان تماس</string>
+    <string name="island_cd_speaker">تغییر بلندگو</string>
+    <string name="island_cd_pause_timer">توقف موقت تایمر</string>
+    <string name="island_cd_resume_timer">ادامه تایمر</string>
+
+    <string name="act_charging">در حال شارژ</string>
+    <string name="act_battery">باتری</string>
+    <string name="act_low_battery">باتری ضعیف</string>
+    <string name="act_charge_ac">شارژر دیواری</string>
+    <string name="act_charge_usb">پورت USB</string>
+    <string name="act_charge_wireless">شارژ بی‌سیم</string>
+    <string name="act_charge_none">تخلیه عادی</string>
+    <string name="act_temp_format">%1$s • %2$s</string>
+    <string name="act_media_playing">در حال پخش</string>
+    <string name="act_media_paused">متوقف</string>
+    <string name="act_silent_mode">حالت سکوت</string>
+    <string name="act_vibrate_mode">حالت لرزش</string>
+    <string name="act_sound">صدا</string>
+    <string name="act_ringer_normal">زنگ فعال</string>
+    <string name="act_ringer_vibrate">لرزش</string>
+    <string name="act_ringer_silent">بی‌صدا</string>
+    <string name="act_call_incoming">تماس ورودی</string>
+    <string name="act_call_ongoing">در حال مکالمه</string>
+    <string name="act_call_accept">پاسخ</string>
+    <string name="act_call_decline">رد</string>
+    <string name="act_call_end">قطع</string>
+    <string name="act_timer_remaining">%1$s از %2$s</string>
+    <string name="act_timer_paused">متوقف</string>
+    <string name="act_bt_connected">متصل شد</string>
+    <string name="act_bt_disconnected">قطع شد</string>
+    <string name="act_bt_battery">باتری %1$s</string>
+    <string name="act_faceid_scanning">در حال بررسی…</string>
+    <string name="act_faceid_unlocked">تأیید شد</string>
+    <string name="act_faceid_title">فیس‌آیدی</string>
+    <string name="act_nav_eta">رسیدن %1$s</string>
+    <string name="act_score_live">زنده</string>
+    <string name="act_payment_paid">پرداخت موفق</string>
+    <string name="act_payment_failed">پرداخت ناموفق</string>
+    <string name="act_notification_badge">اعلان</string>
+</resources>
