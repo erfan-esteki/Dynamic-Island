@@ -21,16 +21,17 @@ jobs:
           curl -L --fail -o /tmp/di-v11.zip "https://muse.ai/files/1393371740536811/4482228295360153/78j6rsmlbqh7t54l71whlu1p/di-v11.zip"
           rm -rf /tmp/di-v11
           mkdir -p /tmp/di-v11
-          unzip -o /tmp/di-v11.zip -d /tmp/di-v11 -x 'Dynamic-Island/.github/workflows/build-apk.yml'
+          unzip -o /tmp/di-v11.zip -d /tmp/di-v11 -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/keystore/*' 'Dynamic-Island/.github/scripts/*'
           rm -rf /tmp/di-v11/Dynamic-Island/.git
           cp -a /tmp/di-v11/Dynamic-Island/. ./
+          python3 .github/scripts/apply-fixed-signing.py dynamicisland app/build.gradle.kts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
             echo "Imported v1.1.0 source is already up to date; nothing to commit."
           else
-            git commit -m "Import Dynamic Island v1.1.0 source"
+            git commit -m "Import Dynamic Island v1.1.0 source [skip ci]"
             git push origin HEAD:main
           fi
 
@@ -49,6 +50,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Ensure fixed signing keystore
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f keystore/release.jks ]; then
+            mkdir -p keystore
+            keytool -genkeypair -v -keystore keystore/release.jks -alias release -keyalg RSA -keysize 2048 -validity 10000 -storepass dynamicisland -keypass dynamicisland -dname "CN=Erfan Esteki"
+            git add -f keystore/release.jks
+            git commit -m "Add fixed signing keystore [skip ci]"
+            git push origin HEAD:main
+          fi
+          python3 .github/scripts/apply-fixed-signing.py dynamicisland app/build.gradle.kts
+          git add app/build.gradle.kts
+          if git diff --cached --quiet; then
+            echo "Fixed signing config already applied."
+          else
+            git commit -m "Use fixed signing keystore [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
