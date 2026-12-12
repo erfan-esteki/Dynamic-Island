@@ -1,12 +1,12 @@
-&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
-&lt;resources&gt;
-    &lt;string name=&quot;app_name&quot;&gt;جزیره پویا&lt;/string&gt;
-    &lt;string name=&quot;notification_listener_label&quot;&gt;شنونده اعلان جزیره پویا&lt;/string&gt;
-    &lt;string name=&quot;service_channel_name&quot;&gt;سرویس جزیره پویا&lt;/string&gt;
-    &lt;string name=&quot;service_channel_description&quot;&gt;آماده نگه داشتن جزیره پویا برای نمایش هنگام رویدادهای زنده&lt;/string&gt;
-    &lt;string name=&quot;service_notification_title&quot;&gt;جزیره پویا فعال است&lt;/string&gt;
-    &lt;string name=&quot;service_notification_text&quot;&gt;برای تنظیمات یا توقف سرویس لمس کنید&lt;/string&gt;
-    &lt;string name=&quot;action_stop&quot;&gt;توقف&lt;/string&gt;
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">جزیره پویا</string>
+    <string name="notification_listener_label">شنونده اعلان جزیره پویا</string>
+    <string name="service_channel_name">سرویس جزیره پویا</string>
+    <string name="service_channel_description">آماده نگه داشتن جزیره پویا برای نمایش هنگام رویدادهای زنده</string>
+    <string name="service_notification_title">جزیره پویا فعال است</string>
+    <string name="service_notification_text">برای تنظیمات یا توقف سرویس لمس کنید</string>
+    <string name="action_stop">توقف</string>
 
     <string name="title_settings">تنظیمات جزیره</string>
     <string name="btn_open_settings">موقعیت، اندازه و تنظیمات</string>
@@ -135,4 +135,4 @@
     <string name="act_payment_paid">پرداخت موفق</string>
     <string name="act_payment_failed">پرداخت ناموفق</string>
     <string name="act_notification_badge">اعلان</string>
-&lt;/resources&gt;
+</resources>

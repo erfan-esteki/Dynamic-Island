@@ -1,12 +1,12 @@
-&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
-&lt;resources&gt;
-    &lt;string name=&quot;app_name&quot;&gt;Dynamic Island&lt;/string&gt;
-    &lt;string name=&quot;notification_listener_label&quot;&gt;Служба уведомлений Dynamic Island&lt;/string&gt;
-    &lt;string name=&quot;service_channel_name&quot;&gt;Служба Dynamic Island&lt;/string&gt;
-    &lt;string name=&quot;service_channel_description&quot;&gt;Поддерживает наложение Dynamic Island готовым к событиям&lt;/string&gt;
-    &lt;string name=&quot;service_notification_title&quot;&gt;Dynamic Island активен&lt;/string&gt;
-    &lt;string name=&quot;service_notification_text&quot;&gt;Нажмите, чтобы открыть настройки или остановить&lt;/string&gt;
-    &lt;string name=&quot;action_stop&quot;&gt;Стоп&lt;/string&gt;
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="notification_listener_label">Служба уведомлений Dynamic Island</string>
+    <string name="service_channel_name">Служба Dynamic Island</string>
+    <string name="service_channel_description">Поддерживает наложение Dynamic Island готовым к событиям</string>
+    <string name="service_notification_title">Dynamic Island активен</string>
+    <string name="service_notification_text">Нажмите, чтобы открыть настройки или остановить</string>
+    <string name="action_stop">Стоп</string>
 
     <string name="title_settings">Настройки острова</string>
     <string name="btn_open_settings">Позиция, размер и настройки</string>
@@ -135,4 +135,4 @@
     <string name="act_payment_paid">Оплата выполнена</string>
     <string name="act_payment_failed">Оплата отклонена</string>
     <string name="act_notification_badge">Новое</string>
-&lt;/resources&gt;
+</resources>

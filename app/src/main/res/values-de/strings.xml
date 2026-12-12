@@ -1,12 +1,12 @@
-&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
-&lt;resources&gt;
-    &lt;string name=&quot;app_name&quot;&gt;Dynamic Island&lt;/string&gt;
-    &lt;string name=&quot;notification_listener_label&quot;&gt;Dynamic Island Benachrichtigungsdienst&lt;/string&gt;
-    &lt;string name=&quot;service_channel_name&quot;&gt;Dynamic Island Dienst&lt;/string&gt;
-    &lt;string name=&quot;service_channel_description&quot;&gt;Hält das Dynamic Island Overlay für Live-Ereignisse bereit&lt;/string&gt;
-    &lt;string name=&quot;service_notification_title&quot;&gt;Dynamic Island ist aktiv&lt;/string&gt;
-    &lt;string name=&quot;service_notification_text&quot;&gt;Tippen für Einstellungen oder zum Beenden&lt;/string&gt;
-    &lt;string name=&quot;action_stop&quot;&gt;Stoppen&lt;/string&gt;
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="notification_listener_label">Dynamic Island Benachrichtigungsdienst</string>
+    <string name="service_channel_name">Dynamic Island Dienst</string>
+    <string name="service_channel_description">Hält das Dynamic Island Overlay für Live-Ereignisse bereit</string>
+    <string name="service_notification_title">Dynamic Island ist aktiv</string>
+    <string name="service_notification_text">Tippen für Einstellungen oder zum Beenden</string>
+    <string name="action_stop">Stoppen</string>
 
     <string name="title_settings">Island-Einstellungen</string>
     <string name="btn_open_settings">Position, Größe &amp; Einstellungen</string>
@@ -135,4 +135,4 @@
     <string name="act_payment_paid">Zahlung bestätigt</string>
     <string name="act_payment_failed">Zahlung abgelehnt</string>
     <string name="act_notification_badge">Info</string>
-&lt;/resources&gt;
+</resources>
