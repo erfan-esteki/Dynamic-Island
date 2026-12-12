@@ -12,6 +12,20 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystore/release.jks")
+            storePassword = "dynamicisland"
+            keyAlias = "release"
+            keyPassword = "dynamicisland"
+        }
+        create("release") {
+            storeFile = file("../keystore/release.jks")
+            storePassword = "dynamicisland"
+            keyAlias = "release"
+            keyPassword = "dynamicisland"
+        }
+    }
     namespace = "ir.dynamicisland.persian"
     compileSdk = 35
 
@@ -29,7 +43,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
