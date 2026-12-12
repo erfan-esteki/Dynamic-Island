@@ -24,7 +24,7 @@ jobs:
           unzip -o /tmp/di-v12.zip -d /tmp/di-v12 -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
           rm -rf /tmp/di-v12/Dynamic-Island/.git
           cp -a /tmp/di-v12/Dynamic-Island/. ./
-          python3 -c "import html,pathlib; [p.write_text(''.join(html.unescape(l) if '&lt;' in l else l for l in p.read_text(encoding='utf-8').splitlines(True)),encoding='utf-8') for p in pathlib.Path('app/src/main').rglob('*.xml') if '&lt;' in p.read_text(encoding='utf-8')]"
+          python3 -c "import html,pathlib; [p.write_text(html.unescape(p.read_text(encoding='utf-8')),encoding='utf-8') for p in pathlib.Path('app').rglob('*') if p.suffix in {'.xml','.kt','.kts'} and '&lt;' in p.read_text(encoding='utf-8')]"
           python3 .github/scripts/apply-fixed-signing.py dynamicisland app/build.gradle.kts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
