@@ -3,7 +3,6 @@ package ir.dynamicisland.persian.state
 import android.app.PendingIntent
 import android.content.Context
 import ir.dynamicisland.persian.model.CallState
-import ir.dynamicisland.persian.model.ExpandedCardMode
 import ir.dynamicisland.persian.model.FaceIdState
 import ir.dynamicisland.persian.model.IslandActivity
 import ir.dynamicisland.persian.model.IslandSettings
@@ -156,7 +155,9 @@ class ActivityStackManager(
         lateinit var job: Job
         job = scope.launch(start = CoroutineStart.LAZY) {
             delay(delayMillis)
+            // Keep non-volume expanded cards open while user is actively viewing them
             while (isActive && _state.value.isExpanded &&
+                activityId != IslandActivity.Volume.ID &&
                 _state.value.activities.any { it.id == activityId }
             ) {
                 delay(1_000L)
@@ -235,16 +236,6 @@ class ActivityStackManager(
                 isMinimal = nextMinimal,
                 isExpanded = false,
             )
-        }
-    }
-
-    fun toggleExpandedCardMode() {
-        updateSettings { settings ->
-            val nextMode = when (settings.expandedCardMode) {
-                ExpandedCardMode.STACK -> ExpandedCardMode.CAROUSEL
-                ExpandedCardMode.CAROUSEL -> ExpandedCardMode.STACK
-            }
-            settings.copy(expandedCardMode = nextMode)
         }
     }
 
@@ -442,6 +433,7 @@ class ActivityStackManager(
     private fun stamp(activity: IslandActivity, now: Long): IslandActivity {
         val ts = if (activity.updatedAtMillis > 0L) activity.updatedAtMillis else now
         return when (activity) {
+            is IslandActivity.Volume -> activity.copy(updatedAtMillis = ts)
             is IslandActivity.Battery -> activity.copy(updatedAtMillis = ts)
             is IslandActivity.Audio -> activity.copy(updatedAtMillis = ts)
             is IslandActivity.Call -> activity.copy(updatedAtMillis = ts)

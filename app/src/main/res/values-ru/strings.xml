@@ -15,14 +15,14 @@
     <string name="status_service_running">Наложение активно • Скрыто в покое</string>
     <string name="status_service_stopped">Наложение остановлено</string>
 
-    <string name="main_subtitle">Живой предпросмотр (Вниз / Удержание: Развернуть • Вверх: Свернуть • Вбок: Переключить)</string>
+    <string name="main_subtitle">Живой предпросмотр (Нажатие: Развернуть • Вверх: Свернуть • Вбок: Переключить)</string>
     <string name="preview_idle_hint">Остров скрыт в режиме ожидания — запустите тест ниже</string>
     <string name="btn_start_island">Запустить</string>
     <string name="btn_stop_service">Остановить</string>
-    <string name="engine_title">Движок Gooey, Liquify и Genie активен</string>
-    <string name="tier_agsl_name">Шейдер AGSL SDF с подсветкой краёв</string>
-    <string name="tier_render_effect_name">Эффект размытия RenderEffect</string>
-    <string name="tier_canvas_metaball_name">Точные кривые Безье Metaball</string>
+    <string name="engine_title">Движок поверхности и стекла Apple</string>
+    <string name="tier_agsl_name">AGSL матовое стекло и SDF-контур</string>
+    <string name="tier_render_effect_name">Матовое стекло RenderEffect</string>
+    <string name="tier_canvas_metaball_name">Гладкая векторная поверхность</string>
 
     <string name="section_permissions">Разрешения</string>
     <string name="perm_overlay">Поверх других приложений (Обязательно)</string>
@@ -45,17 +45,13 @@
     <string name="block_popups_limitations">Ограничение Android: обычные приложения не могут напрямую перехватывать системные баннеры. Используется визуальное подавление «Не беспокоить» (SUPPRESSED_EFFECT_PEEK) с разрешением будильников, медиа и звонков. Уведомления по-прежнему приходят на остров и остаются в шторке, однако некоторые оболочки OEM или приложения с обходом DND могут всё равно показывать баннеры, а в строке состояния может отображаться значок DND.</string>
 
     <string name="section_appearance">Внешний вид и поведение</string>
-    <string name="label_expanded_card_mode">Вид развёрнутых карточек</string>
-    <string name="card_mode_stack">Стопка</string>
-    <string name="card_mode_carousel">Карусель</string>
     <string name="label_glass_mode">Стеклянный режим (Glass)</string>
-    <string name="label_glass_mode_desc">Полупрозрачное стекло с бликом по краю</string>
+    <string name="label_glass_mode_desc">Полупрозрачное матовое стекло с тонкой светлой рамкой (выкл = матовый чёрный Apple)</string>
     <string name="label_hide_when_idle">Полностью скрывать в покое</string>
     <string name="label_hide_when_idle_desc">Появляется при событиях и скрывается при бездействии</string>
     <string name="label_auto_hide_delay">Автоскрытие через: %1$s с</string>
-    <string name="label_liquify_drips">Жидкие капли края (Liquify)</string>
     <string name="label_haptic_feedback">Виброотклик (Haptic)</string>
-    <string name="label_glow_intensity">Яркость свечения края: %1$s</string>
+    <string name="label_glow_intensity">Акцентная обводка: %1$s</string>
 
     <string name="section_pixel_layout">Точная настройка позиции и размера (px)</string>
     <string name="pixel_layout_subtitle">Шаг 1 px, сохраняется и применяется в реальном времени</string>
@@ -70,6 +66,7 @@
     <string name="demo_music">Музыка</string>
     <string name="demo_incoming_call">Звонок</string>
     <string name="demo_timer">Таймер</string>
+    <string name="demo_volume">Громкость</string>
     <string name="demo_charging">Зарядка</string>
     <string name="demo_bluetooth">Bluetooth</string>
     <string name="demo_face_id">Face ID</string>
@@ -80,15 +77,9 @@
     <string name="demo_clear_all">Очистить все (Скрыть)</string>
 
     <string name="island_idle_title">Dynamic Island</string>
-    <string name="island_live_activity">Активность</string>
-    <string name="island_hint_multi">Вбок: Переключить • Вверх: Скрыть</string>
-    <string name="island_hint_single">Свайп вверх: Свернуть в остров</string>
-    <string name="island_live_count">Активно: %1$s</string>
     <string name="island_btn_dismiss">Скрыть</string>
     <string name="island_btn_open">Открыть</string>
-    <string name="island_cd_toggle_mode">Сменить вид карточек</string>
-    <string name="island_cd_cycle">Переключить активность</string>
-    <string name="island_cd_collapse">Свернуть карточку</string>
+    <string name="island_cd_collapse">Свернуть остров</string>
     <string name="island_cd_expand_label">Развернуть Dynamic Island</string>
     <string name="island_cd_mute">Выключить/включить звук</string>
     <string name="island_cd_play_pause">Воспроизведение/пауза</string>
@@ -111,9 +102,12 @@
     <string name="act_temp_format">%1$s • %2$s</string>
     <string name="act_media_playing">Воспроизводится</string>
     <string name="act_media_paused">Пауза</string>
-    <string name="act_silent_mode">Без звука</string>
+    <string name="act_silent_mode">Тихо</string>
     <string name="act_vibrate_mode">Вибрация</string>
     <string name="act_sound">Громкость</string>
+    <string name="act_call_volume">Громкость вызова</string>
+    <string name="act_ring_volume">Звонок</string>
+    <string name="act_alarm_volume">Будильник</string>
     <string name="act_ringer_normal">Звонок вкл.</string>
     <string name="act_ringer_vibrate">Вибрация</string>
     <string name="act_ringer_silent">Тихо</string>

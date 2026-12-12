@@ -15,14 +15,14 @@
     <string name="status_service_running">Overlay active • Hidden while idle</string>
     <string name="status_service_stopped">Overlay stopped</string>
 
-    <string name="main_subtitle">Live preview (Pull down / Long-press: Expand • Swipe up: Collapse/Dismiss • Swipe sideways: Switch)</string>
+    <string name="main_subtitle">Live preview (Tap / Long-press: Expand • Swipe up: Minimal / Collapse • Swipe sideways: Switch)</string>
     <string name="preview_idle_hint">Island is hidden while idle — trigger any demo event below to preview</string>
     <string name="btn_start_island">Start Island</string>
     <string name="btn_stop_service">Stop Service</string>
-    <string name="engine_title">Gooey, Liquify &amp; Genie Engine Active</string>
-    <string name="tier_agsl_name">AGSL SDF Shader with Edge Glow</string>
-    <string name="tier_render_effect_name">RenderEffect Blur Threshold</string>
-    <string name="tier_canvas_metaball_name">Exact Cubic Bezier Metaball</string>
+    <string name="engine_title">Apple-Spec Surface &amp; Glass Engine</string>
+    <string name="tier_agsl_name">AGSL Frosted Glass &amp; SDF Surface</string>
+    <string name="tier_render_effect_name">RenderEffect Frosted Glass</string>
+    <string name="tier_canvas_metaball_name">Smooth Vector Matte &amp; Glass Surface</string>
 
     <string name="section_permissions">Permissions</string>
     <string name="perm_overlay">Display over other apps (Required)</string>
@@ -45,17 +45,13 @@
     <string name="block_popups_limitations">Android limitation: Standard apps cannot intercept system heads-up banners directly. This uses Do Not Disturb visual suppression (SUPPRESSED_EFFECT_PEEK) while allowing alarms, media, and calls. Notifications still reach the island and remain in your shade, though some OEM skins or apps with DND override may still show banners and a DND status icon may appear.</string>
 
     <string name="section_appearance">Appearance &amp; Behavior</string>
-    <string name="label_expanded_card_mode">Expanded card layout</string>
-    <string name="card_mode_stack">Stack</string>
-    <string name="card_mode_carousel">Carousel</string>
     <string name="label_glass_mode">Glass mode</string>
-    <string name="label_glass_mode_desc">Translucent glassmorphic surface with specular rim</string>
+    <string name="label_glass_mode_desc">Translucent frosted glass showing wallpaper behind with subtle light border (off = Apple matte black)</string>
     <string name="label_hide_when_idle">Hide completely when idle</string>
     <string name="label_hide_when_idle_desc">Appears only on events and auto-hides after inactivity</string>
     <string name="label_auto_hide_delay">Auto-hide delay: %1$s s</string>
-    <string name="label_liquify_drips">Liquify edge drips</string>
     <string name="label_haptic_feedback">Haptic feedback</string>
-    <string name="label_glow_intensity">Edge glow intensity: %1$s</string>
+    <string name="label_glow_intensity">Accent key line: %1$s</string>
 
     <string name="section_pixel_layout">Pixel-Precise Position &amp; Size</string>
     <string name="pixel_layout_subtitle">1 px steps, persisted and applied live to the overlay</string>
@@ -70,6 +66,7 @@
     <string name="demo_music">Music</string>
     <string name="demo_incoming_call">Call</string>
     <string name="demo_timer">Timer</string>
+    <string name="demo_volume">Volume</string>
     <string name="demo_charging">Charging</string>
     <string name="demo_bluetooth">Bluetooth</string>
     <string name="demo_face_id">Face ID</string>
@@ -80,16 +77,10 @@
     <string name="demo_clear_all">Clear All (Go Idle)</string>
 
     <string name="island_idle_title">Dynamic Island</string>
-    <string name="island_live_activity">Live Activity</string>
-    <string name="island_hint_multi">Swipe sideways: Switch • Swipe up: Swallow</string>
-    <string name="island_hint_single">Swipe up: Swallow into island</string>
-    <string name="island_live_count">Live: %1$s</string>
     <string name="island_btn_dismiss">Dismiss</string>
     <string name="island_btn_open">Open</string>
-    <string name="island_cd_toggle_mode">Switch card layout</string>
-    <string name="island_cd_cycle">Switch live activity</string>
-    <string name="island_cd_collapse">Collapse card</string>
-    <string name="island_cd_expand_label">Expand Dynamic Island card</string>
+    <string name="island_cd_collapse">Collapse island</string>
+    <string name="island_cd_expand_label">Expand Dynamic Island</string>
     <string name="island_cd_mute">Toggle mute</string>
     <string name="island_cd_play_pause">Play or pause</string>
     <string name="island_cd_previous">Previous track</string>
@@ -111,9 +102,12 @@
     <string name="act_temp_format">%1$s • %2$s</string>
     <string name="act_media_playing">Now Playing</string>
     <string name="act_media_paused">Paused</string>
-    <string name="act_silent_mode">Silent Mode</string>
-    <string name="act_vibrate_mode">Vibrate Mode</string>
+    <string name="act_silent_mode">Silent</string>
+    <string name="act_vibrate_mode">Vibrate</string>
     <string name="act_sound">Volume</string>
+    <string name="act_call_volume">Call Volume</string>
+    <string name="act_ring_volume">Ringtone</string>
+    <string name="act_alarm_volume">Alarm</string>
     <string name="act_ringer_normal">Ring On</string>
     <string name="act_ringer_vibrate">Vibrate</string>
     <string name="act_ringer_silent">Silent</string>

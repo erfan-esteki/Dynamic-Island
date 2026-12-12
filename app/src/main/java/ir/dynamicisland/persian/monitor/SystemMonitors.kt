@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -17,13 +18,17 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import ir.dynamicisland.persian.model.BluetoothDeviceKind
 import ir.dynamicisland.persian.model.ChargeSource
 import ir.dynamicisland.persian.model.IslandActivity
 import ir.dynamicisland.persian.model.RingerState
+import ir.dynamicisland.persian.model.VolumeStreamKind
 import ir.dynamicisland.persian.service.IslandNotificationListenerService
 import ir.dynamicisland.persian.state.ActivityStackManager
 import ir.dynamicisland.persian.util.AppIconCache
@@ -164,6 +169,14 @@ class BatteryMonitor(
     }
 }
 
+/**
+ * Monitors both:
+ * 1) Live hardware volume changes across active audio streams (STREAM_VOICE_CALL / BLUETOOTH_SCO
+ *    during phone/VoIP calls, STREAM_MUSIC normally, plus RING and ALARM), combining
+ *    RECEIVER_EXPORTED system broadcasts, a Settings.System ContentObserver, and fallback polling
+ *    so the Volume island NEVER freezes or gets stuck on a stale percentage.
+ * 2) Active media sessions (Now Playing title, artist, album art, live track progress, controls).
+ */
 class AudioMonitor(
     private val context: Context,
     private val stackManager: ActivityStackManager,
@@ -175,47 +188,113 @@ class AudioMonitor(
         context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
 
     private var registered = false
+    private var observerRegistered = false
     private var pollJob: Job? = null
-    private var lastSnapshot: AudioSnapshot? = null
+    private var lastMediaSnapshot: MediaSnapshot? = null
     private var activeController: MediaController? = null
 
-    private data class AudioSnapshot(
+    private val lastStreamVolumes = mutableMapOf<Int, Int>()
+    private var lastRingerMode: Int? = null
+    private var lastDisplayedStream: Int = AudioManager.STREAM_MUSIC
+
+    private data class MediaSnapshot(
         val isPlaying: Boolean,
-        val volumePercent: Int,
-        val ringerState: RingerState,
         val trackTitle: String,
         val artist: String,
         val packageName: String?,
+        val elapsedSeconds: Long,
+        val durationSeconds: Long,
     )
+
+    private val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            super.onChange(selfChange)
+            detectAndEmitStreamVolumeChange(reportedStream = null, reportedValue = -1)
+        }
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
-            // Ignore initial sticky RINGER_MODE_CHANGED broadcast on service start so island stays hidden while idle
             if (isInitialStickyBroadcast) return
-            emitCurrentState(promote = true, isEvent = true)
+            when (intent?.action) {
+                ACTION_VOLUME_CHANGED -> {
+                    val stream = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+                    val newVal = intent.getIntExtra(EXTRA_VOLUME_STREAM_VALUE, -1)
+                    val prevVal = intent.getIntExtra(EXTRA_PREV_VOLUME_STREAM_VALUE, -1)
+                    // Emit whenever the volume changed OR user hit min/max boundary during active interaction
+                    if (stream >= 0) {
+                        detectAndEmitStreamVolumeChange(
+                            reportedStream = stream,
+                            reportedValue = newVal,
+                            forceEmit = newVal != prevVal || newVal == 0 || newVal == readMaxVolume(stream),
+                        )
+                    } else {
+                        detectAndEmitStreamVolumeChange(reportedStream = null, reportedValue = -1)
+                    }
+                }
+                ACTION_STREAM_MUTE_CHANGED -> {
+                    val stream = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, resolvePreferredStream())
+                    detectAndEmitStreamVolumeChange(
+                        reportedStream = stream,
+                        reportedValue = -1,
+                        forceEmit = true,
+                    )
+                }
+                AudioManager.RINGER_MODE_CHANGED_ACTION -> {
+                    val am = audioManager ?: return
+                    val currentRinger = am.ringerMode
+                    if (lastRingerMode != null && currentRinger != lastRingerMode) {
+                        lastRingerMode = currentRinger
+                        val stream = if (isVoiceCallActive()) {
+                            AudioManager.STREAM_VOICE_CALL
+                        } else {
+                            AudioManager.STREAM_RING
+                        }
+                        emitVolumeActivity(stream = stream, explicitValue = -1)
+                    } else {
+                        lastRingerMode = currentRinger
+                    }
+                }
+            }
         }
     }
 
     fun start() {
         if (registered) return
+        snapshotInitialVolumes()
+
         val filter = IntentFilter().apply {
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction(ACTION_VOLUME_CHANGED)
+            addAction(ACTION_STREAM_MUTE_CHANGED)
         }
+        // System volume broadcasts require RECEIVER_EXPORTED on Android 13+ (API 33+)
         ContextCompat.registerReceiver(
             context,
             receiver,
             filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
+            ContextCompat.RECEIVER_EXPORTED
         )
         registered = true
-        emitCurrentState(promote = false, isEvent = false)
+
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.System.CONTENT_URI,
+                true,
+                volumeObserver
+            )
+            observerRegistered = true
+        }
+
+        emitMediaState(promote = false)
 
         pollJob?.cancel()
         pollJob = scope.launch {
             while (isActive) {
-                delay(1_500L)
-                emitCurrentState(promote = false, isEvent = false)
+                delay(1_000L)
+                // Safety fallback: catch hardware volume changes even on restrictive OEMs
+                detectAndEmitStreamVolumeChange(reportedStream = null, reportedValue = -1)
+                emitMediaState(promote = false)
             }
         }
     }
@@ -223,9 +302,17 @@ class AudioMonitor(
     fun stop() {
         pollJob?.cancel()
         pollJob = null
-        lastSnapshot = null
+        lastMediaSnapshot = null
         activeController = null
+        lastStreamVolumes.clear()
+        lastRingerMode = null
         stackManager.removeActivity(IslandActivity.Audio.ID)
+        stackManager.removeActivity(IslandActivity.Volume.ID)
+
+        if (observerRegistered) {
+            runCatching { context.contentResolver.unregisterContentObserver(volumeObserver) }
+            observerRegistered = false
+        }
         if (!registered) return
         try {
             context.unregisterReceiver(receiver)
@@ -237,18 +324,18 @@ class AudioMonitor(
 
     fun toggleMute() {
         val am = audioManager ?: return
+        val stream = resolvePreferredStream()
         try {
-            val isMuted = am.isStreamMute(AudioManager.STREAM_MUSIC) ||
-                am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+            val isMuted = am.isStreamMute(stream) || am.getStreamVolume(stream) == 0
             am.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC,
+                stream,
                 if (isMuted) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE,
                 0
             )
         } catch (ignored: SecurityException) {
             // Restricted by Do Not Disturb policy on some OEMs
         }
-        emitCurrentState(promote = true, isEvent = true)
+        emitVolumeActivity(stream = stream, explicitValue = -1)
     }
 
     fun playPause() {
@@ -275,8 +362,8 @@ class AudioMonitor(
             )
         } else {
             scope.launch {
-                delay(250L)
-                emitCurrentState(promote = false, isEvent = true)
+                delay(220L)
+                emitMediaState(promote = false)
             }
         }
     }
@@ -289,8 +376,8 @@ class AudioMonitor(
             dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
         }
         scope.launch {
-            delay(300L)
-            emitCurrentState(promote = false, isEvent = true)
+            delay(280L)
+            emitMediaState(promote = false)
         }
     }
 
@@ -302,9 +389,151 @@ class AudioMonitor(
             dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         }
         scope.launch {
-            delay(300L)
-            emitCurrentState(promote = false, isEvent = true)
+            delay(280L)
+            emitMediaState(promote = false)
         }
+    }
+
+    private fun snapshotInitialVolumes() {
+        val am = audioManager ?: return
+        lastStreamVolumes.clear()
+        for (stream in TRACKED_STREAMS) {
+            runCatching {
+                lastStreamVolumes[stream] = am.getStreamVolume(stream)
+            }
+        }
+        lastRingerMode = am.ringerMode
+    }
+
+    private fun isVoiceCallActive(): Boolean {
+        val am = audioManager
+        val audioModeInCall = am != null && (
+            am.mode == AudioManager.MODE_IN_CALL ||
+                am.mode == AudioManager.MODE_IN_COMMUNICATION
+            )
+        val hasActiveCallActivity = stackManager.state.value.activities.any {
+            it is IslandActivity.Call
+        }
+        return audioModeInCall || hasActiveCallActivity
+    }
+
+    private fun resolvePreferredStream(): Int {
+        return if (isVoiceCallActive()) {
+            if (lastDisplayedStream == STREAM_BLUETOOTH_SCO) {
+                STREAM_BLUETOOTH_SCO
+            } else {
+                AudioManager.STREAM_VOICE_CALL
+            }
+        } else {
+            AudioManager.STREAM_MUSIC
+        }
+    }
+
+    private fun readMaxVolume(stream: Int): Int {
+        val am = audioManager ?: return 1
+        return runCatching { am.getStreamMaxVolume(stream) }.getOrDefault(1).coerceAtLeast(1)
+    }
+
+    private fun detectAndEmitStreamVolumeChange(
+        reportedStream: Int?,
+        reportedValue: Int,
+        forceEmit: Boolean = false,
+    ) {
+        val am = audioManager ?: return
+
+        if (reportedStream != null && reportedStream in TRACKED_STREAMS) {
+            val maxVol = readMaxVolume(reportedStream)
+            val currentVol = if (reportedValue in 0..maxVol) {
+                reportedValue
+            } else {
+                runCatching { am.getStreamVolume(reportedStream) }.getOrDefault(0).coerceIn(0, maxVol)
+            }
+            val prevVol = lastStreamVolumes[reportedStream]
+            lastStreamVolumes[reportedStream] = currentVol
+
+            if (forceEmit || (prevVol != null && prevVol != currentVol)) {
+                emitVolumeActivity(stream = reportedStream, explicitValue = currentVol)
+            }
+            return
+        }
+
+        // No explicit stream provided (e.g. ContentObserver or fallback poll):
+        // Check active call streams first when on a call, then music/ring/alarm.
+        val orderedStreams = if (isVoiceCallActive()) {
+            listOf(
+                AudioManager.STREAM_VOICE_CALL,
+                STREAM_BLUETOOTH_SCO,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.STREAM_RING,
+                AudioManager.STREAM_ALARM,
+            )
+        } else {
+            listOf(
+                AudioManager.STREAM_MUSIC,
+                AudioManager.STREAM_VOICE_CALL,
+                AudioManager.STREAM_RING,
+                AudioManager.STREAM_ALARM,
+                STREAM_BLUETOOTH_SCO,
+            )
+        }
+
+        var changedStream: Int? = null
+        var changedValue = -1
+        for (stream in orderedStreams) {
+            val cur = runCatching { am.getStreamVolume(stream) }.getOrNull() ?: continue
+            val prev = lastStreamVolumes[stream]
+            lastStreamVolumes[stream] = cur
+            if (changedStream == null && prev != null && prev != cur) {
+                changedStream = stream
+                changedValue = cur
+            }
+        }
+
+        if (changedStream != null) {
+            emitVolumeActivity(stream = changedStream, explicitValue = changedValue)
+        }
+    }
+
+    private fun emitVolumeActivity(stream: Int, explicitValue: Int) {
+        val am = audioManager ?: return
+        val maxVol = readMaxVolume(stream)
+        val curVol = if (explicitValue in 0..maxVol) {
+            explicitValue
+        } else {
+            runCatching { am.getStreamVolume(stream) }.getOrDefault(0).coerceIn(0, maxVol)
+        }
+        lastStreamVolumes[stream] = curVol
+        lastDisplayedStream = stream
+
+        val ringer = when (am.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> RingerState.SILENT
+            AudioManager.RINGER_MODE_VIBRATE -> RingerState.VIBRATE
+            else -> RingerState.NORMAL
+        }
+        val streamKind = when (stream) {
+            AudioManager.STREAM_VOICE_CALL, STREAM_BLUETOOTH_SCO -> VolumeStreamKind.VOICE_CALL
+            AudioManager.STREAM_RING -> VolumeStreamKind.RING
+            AudioManager.STREAM_ALARM -> VolumeStreamKind.ALARM
+            else -> VolumeStreamKind.MEDIA
+        }
+
+        val percent = computeVolumePercent(current = curVol, max = maxVol)
+        val muted = curVol == 0 ||
+            (streamKind != VolumeStreamKind.VOICE_CALL && runCatching { am.isStreamMute(stream) }.getOrDefault(false))
+
+        val hudDurationMs = (stackManager.state.value.settings.autoHideSeconds * 1_000L)
+            .coerceIn(2_400L, 3_200L)
+
+        stackManager.upsertActivity(
+            IslandActivity.Volume(
+                volumePercent = if (muted) 0 else percent,
+                streamKind = streamKind,
+                isMuted = muted,
+                ringerMode = ringer,
+            ),
+            promoteToFront = true,
+            autoHideAfterMillis = hudDurationMs,
+        )
     }
 
     private fun dispatchMediaKey(keyCode: Int) {
@@ -329,31 +558,74 @@ class AudioMonitor(
         return selected
     }
 
-    private fun emitCurrentState(promote: Boolean, isEvent: Boolean) {
+    private fun emitMediaState(promote: Boolean) {
         val am = audioManager ?: return
-        val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
-        val volPercent = ((curVol * 100f) / maxVol).roundToInt().coerceIn(0, 100)
-        val ringer = when (am.ringerMode) {
-            AudioManager.RINGER_MODE_SILENT -> RingerState.SILENT
-            AudioManager.RINGER_MODE_VIBRATE -> RingerState.VIBRATE
-            else -> RingerState.NORMAL
-        }
-
         val controller = resolveActiveMediaController()
         val metadata = controller?.metadata
-        val controllerPlaying = controller?.playbackState?.state == PlaybackState.STATE_PLAYING
+        val playbackState = controller?.playbackState
+        val controllerPlaying = playbackState?.state == PlaybackState.STATE_PLAYING
         val isPlaying = controllerPlaying || am.isMusicActive
 
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
         val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.trim().orEmpty()
         val mediaPkg = controller?.packageName
 
+        val durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L
+        val rawPosMs = playbackState?.position?.coerceAtLeast(0L) ?: 0L
+        val livePosMs = if (controllerPlaying && playbackState != null && playbackState.lastPositionUpdateTime > 0L) {
+            val delta = (SystemClock.elapsedRealtime() - playbackState.lastPositionUpdateTime).coerceAtLeast(0L)
+            (rawPosMs + (delta * playbackState.playbackSpeed).toLong()).coerceAtLeast(0L)
+        } else {
+            rawPosMs
+        }
+        val clampedPosMs = if (durationMs > 0L) livePosMs.coerceAtMost(durationMs) else livePosMs
+        val progress = if (durationMs > 0L) (clampedPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        val elapsedSec = clampedPosMs / 1_000L
+        val durationSec = durationMs / 1_000L
+
+        val resolvedTitle = title.ifBlank { "Now Playing" }
+
+        val snapshot = MediaSnapshot(
+            isPlaying = isPlaying,
+            trackTitle = resolvedTitle,
+            artist = artist,
+            packageName = mediaPkg,
+            elapsedSeconds = elapsedSec,
+            durationSeconds = durationSec,
+        )
+
+        val wasPlaying = lastMediaSnapshot?.isPlaying == true
+        if (!promote && snapshot == lastMediaSnapshot) return
+        lastMediaSnapshot = snapshot
+
+        val autoHideMs = stackManager.state.value.settings.autoHideSeconds * 1_000L
+
+        if (!isPlaying) {
+            if (wasPlaying && stackManager.state.value.activities.any { it.id == IslandActivity.Audio.ID }) {
+                val existing = stackManager.state.value.activities
+                    .filterIsInstance<IslandActivity.Audio>()
+                    .firstOrNull()
+                if (existing != null) {
+                    stackManager.upsertActivity(
+                        existing.copy(
+                            isPlaying = false,
+                            progressFraction = progress,
+                            elapsedSeconds = elapsedSec,
+                            durationSeconds = durationSec,
+                        ),
+                        promoteToFront = false,
+                        autoHideAfterMillis = autoHideMs,
+                    )
+                }
+            }
+            return
+        }
+
         var artKey: String? = null
         val artBitmap = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         if (artBitmap != null && !artBitmap.isRecycled) {
-            val key = "media_art_${mediaPkg ?: "sys"}_${title.hashCode()}"
+            val key = "media_art_${mediaPkg ?: "sys"}_${resolvedTitle.hashCode()}"
             AppIconCache.putBitmap(key, artBitmap)
             artKey = key
         }
@@ -362,67 +634,56 @@ class AudioMonitor(
             AppIconCache.appKey(it)
         }
 
-        val resolvedTitle = when {
-            title.isNotBlank() -> title
-            isPlaying -> "Now Playing"
-            else -> "Volume"
-        }
-
-        val snapshot = AudioSnapshot(
-            isPlaying = isPlaying,
-            volumePercent = volPercent,
-            ringerState = ringer,
-            trackTitle = resolvedTitle,
-            artist = artist,
-            packageName = mediaPkg,
-        )
-
-        val wasPlaying = lastSnapshot?.isPlaying == true
-        if (!promote && !isEvent && snapshot == lastSnapshot) return
-        lastSnapshot = snapshot
-
-        val autoHideMs = stackManager.state.value.settings.autoHideSeconds * 1_000L
-
-        if (!isPlaying && !isEvent) {
-            if (wasPlaying && stackManager.state.value.activities.any { it.id == IslandActivity.Audio.ID }) {
-                stackManager.upsertActivity(
-                    IslandActivity.Audio(
-                        isPlaying = false,
-                        volumePercent = volPercent,
-                        ringerMode = ringer,
-                        trackTitle = resolvedTitle,
-                        artist = artist,
-                        packageName = mediaPkg,
-                        iconKey = iconKey,
-                        albumArtKey = artKey,
-                        hasMediaControls = controller != null,
-                    ),
-                    promoteToFront = false,
-                    autoHideAfterMillis = autoHideMs,
-                )
-            }
-            return
+        val maxVol = readMaxVolume(AudioManager.STREAM_MUSIC)
+        val curVol = runCatching { am.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
+        val volPercent = computeVolumePercent(curVol, maxVol)
+        val ringer = when (am.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> RingerState.SILENT
+            AudioManager.RINGER_MODE_VIBRATE -> RingerState.VIBRATE
+            else -> RingerState.NORMAL
         }
 
         stackManager.upsertActivity(
             IslandActivity.Audio(
-                isPlaying = isPlaying,
+                isPlaying = true,
                 volumePercent = volPercent,
                 ringerMode = ringer,
                 trackTitle = resolvedTitle,
                 artist = artist,
+                progressFraction = progress,
+                elapsedSeconds = elapsedSec,
+                durationSeconds = durationSec,
                 packageName = mediaPkg,
                 iconKey = iconKey,
                 albumArtKey = artKey,
-                hasMediaControls = controller != null || isPlaying,
+                hasMediaControls = true,
             ),
-            promoteToFront = promote || (isPlaying && !wasPlaying),
-            autoHideAfterMillis = if (isPlaying) null else autoHideMs,
+            promoteToFront = promote || !wasPlaying,
+            autoHideAfterMillis = null,
         )
     }
 
     companion object {
         private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+        private const val ACTION_STREAM_MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION"
+        private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        private const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
+        private const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
+        private const val STREAM_BLUETOOTH_SCO = 6
+
+        private val TRACKED_STREAMS = intArrayOf(
+            AudioManager.STREAM_VOICE_CALL,
+            AudioManager.STREAM_MUSIC,
+            AudioManager.STREAM_RING,
+            AudioManager.STREAM_ALARM,
+            STREAM_BLUETOOTH_SCO,
+        )
+
+        fun computeVolumePercent(current: Int, max: Int): Int {
+            val safeMax = max.coerceAtLeast(1)
+            val safeCur = current.coerceIn(0, safeMax)
+            return ((safeCur * 100f) / safeMax).roundToInt().coerceIn(0, 100)
+        }
     }
 }
 

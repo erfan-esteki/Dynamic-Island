@@ -11,17 +11,17 @@ enum class GooeyRenderTier(
 ) {
     AGSL_SDF(
         labelResId = R.string.tier_agsl_name,
-        persianName = "شیدر AGSL SDF با درخشش لبه",
+        persianName = "شیدر شیشه مات و سطح نرم AGSL",
         technicalSummary = "Android 13+ (API 33+)"
     ),
     RENDER_EFFECT_BLUR(
         labelResId = R.string.tier_render_effect_name,
-        persianName = "افکت محوشدگی RenderEffect",
+        persianName = "شیشه مات با افکت RenderEffect",
         technicalSummary = "Android 12 (API 31–32)"
     ),
     CANVAS_METABALL_NECK(
         labelResId = R.string.tier_canvas_metaball_name,
-        persianName = "منحنی بزیه دقیق Metaball",
+        persianName = "سطح برداری نرم مات و شیشه‌ای",
         technicalSummary = "Android 8–11 (API 26–30)"
     )
 }

@@ -2,7 +2,6 @@ package ir.dynamicisland.persian.state
 
 import android.content.Context
 import android.content.SharedPreferences
-import ir.dynamicisland.persian.model.ExpandedCardMode
 import ir.dynamicisland.persian.model.IslandSettings
 import ir.dynamicisland.persian.util.AppLanguage
 
@@ -15,10 +14,6 @@ class SettingsRepository(context: Context) {
     fun load(): IslandSettings {
         val defaults = IslandSettings.defaultsForDensity(appContext.resources.displayMetrics.density)
         val language = AppLanguage.fromTag(prefs.getString(KEY_LANGUAGE, defaults.language.tag))
-        val cardModeName = prefs.getString(KEY_CARD_MODE, defaults.expandedCardMode.name)
-        val cardMode = runCatching {
-            ExpandedCardMode.valueOf(cardModeName ?: defaults.expandedCardMode.name)
-        }.getOrDefault(defaults.expandedCardMode)
 
         return IslandSettings(
             language = language,
@@ -32,8 +27,6 @@ class SettingsRepository(context: Context) {
             compactHeightPx = prefs.getInt(KEY_COMPACT_HEIGHT_PX, defaults.compactHeightPx),
             hapticEnabled = prefs.getBoolean(KEY_HAPTIC_ENABLED, defaults.hapticEnabled),
             glowIntensity = prefs.getFloat(KEY_GLOW_INTENSITY, defaults.glowIntensity),
-            expandedCardMode = cardMode,
-            liquifyDripsEnabled = prefs.getBoolean(KEY_LIQUIFY_DRIPS, defaults.liquifyDripsEnabled),
         ).sanitized()
     }
 
@@ -51,8 +44,6 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_COMPACT_HEIGHT_PX, clean.compactHeightPx)
             .putBoolean(KEY_HAPTIC_ENABLED, clean.hapticEnabled)
             .putFloat(KEY_GLOW_INTENSITY, clean.glowIntensity)
-            .putString(KEY_CARD_MODE, clean.expandedCardMode.name)
-            .putBoolean(KEY_LIQUIFY_DRIPS, clean.liquifyDripsEnabled)
             .apply()
     }
 
@@ -81,7 +72,5 @@ class SettingsRepository(context: Context) {
         const val KEY_COMPACT_HEIGHT_PX = "compact_height_px"
         const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         const val KEY_GLOW_INTENSITY = "glow_intensity"
-        const val KEY_CARD_MODE = "expanded_card_mode"
-        const val KEY_LIQUIFY_DRIPS = "liquify_drips_enabled"
     }
 }

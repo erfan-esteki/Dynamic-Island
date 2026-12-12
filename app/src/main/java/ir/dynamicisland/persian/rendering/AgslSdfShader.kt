@@ -1,12 +1,12 @@
 package ir.dynamicisland.persian.rendering
 
 /*
- * Unified Android 13+ (API 33+) AGSL SDF shader combining:
- * - Smooth rounded island pill/banner SDF
- * - Velocity-stretched satellite drop capsule merged via smooth-min (smin)
- * - Subtle transient liquified bottom-edge drips during pull-down stretch
- * - Selectable translucent Glassmorphic surface with specular top sheen & rim
- * - Single-pass premultiplied analytic rim & outer glow
+ * Apple-spec Android 13+ (API 33+) AGSL SDF surface shader:
+ * - Zero drips, zero neon blur, zero square corner clipping
+ * - Default mode: Pure matte black opaque (#000000) rounded capsule/card with crisp
+ *   subtle accent key line and gentle smooth ambient drop shadow
+ * - Glass mode: Translucent frosted smoked glass with optical refraction sheen,
+ *   soft top inner highlight, subtle 1px/1dp light border, and gentle drop shadow
  */
 
 import android.graphics.RuntimeShader
@@ -20,18 +20,11 @@ object AgslSdfShader {
         uniform float2 uPillCenter;
         uniform float2 uPillHalfSize;
         uniform float uPillRadius;
-        uniform float2 uSatCenter;
-        uniform float uSatRadius;
-        uniform float uSatPresence;
-        uniform float uSatStretchPx;
-        uniform float uSmoothK;
-        uniform float uDripAmount;
-        uniform float uDripPhase;
-        uniform float uDripMaxPx;
-        uniform float uGlowIntensity;
+        uniform float uBorderWidthPx;
+        uniform float uKeyLineIntensity;
         uniform float uGlassMode;
         uniform float4 uFillColor;
-        uniform float4 uGlowColor;
+        uniform float4 uAccentColor;
 
         float sdRoundedBox(float2 p, float2 b, float r) {
             float safeR = min(r, min(b.x, b.y));
@@ -39,97 +32,81 @@ object AgslSdfShader {
             return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - safeR;
         }
 
-        float sdCapsule(float2 p, float2 a, float2 b, float r) {
-            float2 pa = p - a;
-            float2 ba = b - a;
-            float denom = max(dot(ba, ba), 0.0001);
-            float h = clamp(dot(pa, ba) / denom, 0.0, 1.0);
-            return length(pa - ba * h) - r;
-        }
-
-        float smin(float a, float b, float k) {
-            float safeK = max(k, 0.001);
-            float h = clamp(0.5 + 0.5 * (b - a) / safeK, 0.0, 1.0);
-            return mix(b, a, h) - safeK * h * (1.0 - h);
-        }
-
         half4 main(float2 fragCoord) {
-            float dPill = sdRoundedBox(fragCoord - uPillCenter, uPillHalfSize, uPillRadius);
-            float d = dPill;
+            float2 rel = fragCoord - uPillCenter;
+            float d = sdRoundedBox(rel, uPillHalfSize, uPillRadius);
 
-            // Stretch-drop satellite capsule melting into the island pill
-            float presence = clamp(uSatPresence, 0.0, 1.0);
-            if (presence > 0.01 && uSatRadius > 0.5) {
-                float2 toPill = uPillCenter - uSatCenter;
-                float distToPill = max(length(toPill), 0.001);
-                float2 dirToPill = toPill / distToPill;
-                float stretch = clamp(uSatStretchPx, 0.0, distToPill * 0.55);
-                float2 satTip = uSatCenter + dirToPill * stretch;
-                float dSat = sdCapsule(fragCoord, uSatCenter, satTip, uSatRadius);
-                float mergeK = max((uSmoothK + stretch * 0.45) * presence, 0.001);
-                d = smin(d, dSat, mergeK);
+            // Soft downward-offset ambient drop shadow that vanishes well inside canvas padding
+            float2 shadowRel = rel - float2(0.0, uBorderWidthPx * 2.2);
+            float dShadow = sdRoundedBox(shadowRel, uPillHalfSize, uPillRadius);
+            float shadowAlpha = 0.0;
+            if (d > 0.0) {
+                float falloff = exp(-max(dShadow, 0.0) * 0.145);
+                float edgeMask = 1.0 - smoothstep(10.0, 26.0, max(dShadow, 0.0));
+                shadowAlpha = falloff * edgeMask * mix(0.28, 0.22, uGlassMode);
             }
 
-            // Smooth organic bottom-edge drip during pull-down gesture only
-            float da = clamp(uDripAmount, 0.0, 1.0);
-            if (da > 0.02 && uDripMaxPx > 0.5) {
-                float bottomY = uPillCenter.y + uPillHalfSize.y;
-                float dripK = max(uDripMaxPx * 1.10 * da, 1.5);
-
-                float x0 = uPillCenter.x - uPillHalfSize.x * 0.36;
-                float l0 = uDripMaxPx * da * (0.48 + 0.24 * sin(uDripPhase));
-                float r0 = max(uDripMaxPx * 0.42 * da, 2.0);
-                float d0 = sdCapsule(fragCoord, float2(x0, bottomY - r0 * 0.6), float2(x0, bottomY + l0), r0);
-
-                float x1 = uPillCenter.x;
-                float l1 = uDripMaxPx * da * (0.68 + 0.20 * sin(uDripPhase + 1.9));
-                float r1 = max(uDripMaxPx * 0.48 * da, 2.0);
-                float d1 = sdCapsule(fragCoord, float2(x1, bottomY - r1 * 0.6), float2(x1, bottomY + l1), r1);
-
-                float x2 = uPillCenter.x + uPillHalfSize.x * 0.36;
-                float l2 = uDripMaxPx * da * (0.44 + 0.24 * sin(uDripPhase + 3.7));
-                float r2 = max(uDripMaxPx * 0.40 * da, 2.0);
-                float d2 = sdCapsule(fragCoord, float2(x2, bottomY - r2 * 0.6), float2(x2, bottomY + l2), r2);
-
-                d = smin(d, d0, dripK);
-                d = smin(d, d1, dripK);
-                d = smin(d, d2, dripK);
-            }
-
-            // Anti-aliased island shape coverage
-            float shapeMask = 1.0 - smoothstep(-0.75, 0.75, d);
-
-            // Analytic rim + outer edge glow with single-pass premultiplied alpha
-            float glow = clamp(uGlowIntensity, 0.0, 1.0) * uGlowColor.a;
+            // Crisp anti-aliased shape coverage
+            float shapeMask = 1.0 - smoothstep(-0.65, 0.65, d);
             float glass = clamp(uGlassMode, 0.0, 1.0);
-            float rimFactor = exp(-abs(d) * 0.45) * 0.55 * glow;
-            float outerHalo = exp(-max(d, 0.0) * 0.18) * 0.45 * glow;
+            float keyStrength = clamp(uKeyLineIntensity, 0.0, 1.0);
+            float bw = max(uBorderWidthPx, 1.0);
 
-            float3 interiorRgb = mix(uFillColor.rgb, uGlowColor.rgb, clamp(rimFactor, 0.0, 1.0));
-            float bodyAlpha = shapeMask * mix(1.0, clamp(uFillColor.a, 0.36, 0.78), glass);
+            // Vertical normalized coordinate inside the island (0 = top, 1 = bottom)
+            float height = max(uPillHalfSize.y * 2.0, 1.0);
+            float yFrac = clamp((rel.y + uPillHalfSize.y) / height, 0.0, 1.0);
+            float xFrac = clamp((rel.x + uPillHalfSize.x) / max(uPillHalfSize.x * 2.0, 1.0), 0.0, 1.0);
 
-            if (glass > 0.01) {
-                float yFrac = clamp((fragCoord.y - (uPillCenter.y - uPillHalfSize.y)) / max(uPillHalfSize.y * 2.0, 1.0), 0.0, 1.0);
-                float topSheen = pow(1.0 - yFrac, 2.2) * 0.24 * glass;
-                float specularEdge = exp(-abs(d) * 0.85) * (0.52 - 0.28 * yFrac) * glass;
-                float innerTint = exp(-max(-d, 0.0) * 0.09) * 0.16 * glass;
-                interiorRgb = mix(interiorRgb, float3(0.92, 0.97, 1.0), clamp(topSheen + specularEdge, 0.0, 0.75));
-                interiorRgb = mix(interiorRgb, uGlowColor.rgb, clamp(innerTint * glow, 0.0, 0.35));
-                bodyAlpha = clamp(bodyAlpha + specularEdge * shapeMask * 0.35, 0.0, 0.96);
+            // Inner hairline ring strictly inside the rounded edge (no outer neon bleed)
+            float innerDist = -d;
+            float borderBand = shapeMask * (1.0 - smoothstep(bw * 0.65, bw * 1.45, innerDist));
+
+            float3 rgb;
+            float bodyAlpha;
+
+            if (glass < 0.5) {
+                // Default Apple matte black opaque (#000000) with subtle accent key line
+                rgb = uFillColor.rgb;
+                float subtleWhite = 0.085 * (1.0 - 0.35 * yFrac);
+                float accentRim = (0.14 + 0.34 * keyStrength) * uAccentColor.a;
+                float3 keyColor = mix(float3(1.0), uAccentColor.rgb, clamp(accentRim / max(accentRim + subtleWhite, 0.001), 0.0, 1.0));
+                float keyMix = clamp((subtleWhite + accentRim) * borderBand, 0.0, 0.62);
+                rgb = mix(rgb, keyColor, keyMix);
+                bodyAlpha = shapeMask;
+            } else {
+                // Real frosted translucent glass: clearly shows wallpaper behind while keeping white text crisp
+                float3 baseGlass = mix(float3(0.11, 0.14, 0.19), float3(0.06, 0.08, 0.12), yFrac);
+
+                // Subtle diagonal optical refraction & top specular sheen
+                float sheenCoord = xFrac * 0.65 + yFrac * 0.35;
+                float opticalRefract = exp(-pow((sheenCoord - 0.28) * 3.8, 2.0)) * 0.10;
+                float topInnerHighlight = pow(1.0 - yFrac, 3.0) * 0.18 * (1.0 - smoothstep(0.0, height * 0.34, innerDist));
+                float fresnelTint = exp(-max(innerDist, 0.0) * 0.075) * 0.12 * keyStrength;
+
+                rgb = baseGlass;
+                rgb = mix(rgb, uAccentColor.rgb, clamp(fresnelTint, 0.0, 0.18));
+                rgb = mix(rgb, float3(0.95, 0.97, 1.0), clamp(opticalRefract + topInnerHighlight, 0.0, 0.32));
+
+                // Crisp 1px/1dp light glass border brighter at top, softer at bottom
+                float borderLight = mix(0.56, 0.18, yFrac) * borderBand;
+                rgb = mix(rgb, float3(0.97, 0.98, 1.0), clamp(borderLight, 0.0, 0.72));
+
+                // Translucent body alpha (~0.52-0.58) so underlying wallpaper/app content shines through
+                float frostAlpha = mix(0.54, 0.60, yFrac) + borderLight * 0.32 + topInnerHighlight * 0.15;
+                bodyAlpha = shapeMask * clamp(frostAlpha, 0.48, 0.86);
             }
 
-            float haloAlpha = clamp(outerHalo, 0.0, 1.0);
+            // Single-pass premultiplied alpha composition of body over soft drop shadow
             float invBody = 1.0 - bodyAlpha;
-
-            float3 premulRgb = interiorRgb * bodyAlpha + uGlowColor.rgb * (haloAlpha * invBody);
-            float outAlpha = clamp(bodyAlpha + haloAlpha * invBody, 0.0, 1.0);
+            float outAlpha = clamp(bodyAlpha + shadowAlpha * invBody, 0.0, 1.0);
+            float3 premulRgb = rgb * bodyAlpha; // shadow color is pure black (0,0,0)
 
             return half4(half3(premulRgb), half(outAlpha));
         }
     """
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun create(): RuntimeShader = RuntimeShader(SOURCE)
+    fun createOrNull(): RuntimeShader? = runCatching { RuntimeShader(SOURCE) }.getOrNull()
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun updateUniforms(
@@ -139,46 +116,31 @@ object AgslSdfShader {
         pillHalfWidth: Float,
         pillHalfHeight: Float,
         pillRadius: Float,
-        satCenterX: Float,
-        satCenterY: Float,
-        satRadius: Float,
-        satPresence: Float,
-        satStretchPx: Float,
-        smoothK: Float,
-        dripAmount: Float,
-        dripPhase: Float,
-        dripMaxPx: Float,
-        glowIntensity: Float,
+        borderWidthPx: Float,
+        keyLineIntensity: Float,
         glassMode: Boolean,
         fillColor: Color,
-        glowColor: Color,
+        accentColor: Color,
     ) {
         shader.setFloatUniform("uPillCenter", pillCenterX, pillCenterY)
         shader.setFloatUniform("uPillHalfSize", pillHalfWidth, pillHalfHeight)
         shader.setFloatUniform("uPillRadius", pillRadius)
-        shader.setFloatUniform("uSatCenter", satCenterX, satCenterY)
-        shader.setFloatUniform("uSatRadius", satRadius)
-        shader.setFloatUniform("uSatPresence", satPresence)
-        shader.setFloatUniform("uSatStretchPx", satStretchPx)
-        shader.setFloatUniform("uSmoothK", smoothK)
-        shader.setFloatUniform("uDripAmount", dripAmount)
-        shader.setFloatUniform("uDripPhase", dripPhase)
-        shader.setFloatUniform("uDripMaxPx", dripMaxPx)
-        shader.setFloatUniform("uGlowIntensity", glowIntensity)
+        shader.setFloatUniform("uBorderWidthPx", borderWidthPx)
+        shader.setFloatUniform("uKeyLineIntensity", keyLineIntensity.coerceIn(0f, 1f))
         shader.setFloatUniform("uGlassMode", if (glassMode) 1f else 0f)
         shader.setFloatUniform(
             "uFillColor",
             fillColor.red,
             fillColor.green,
             fillColor.blue,
-            fillColor.alpha
+            fillColor.alpha,
         )
         shader.setFloatUniform(
-            "uGlowColor",
-            glowColor.red,
-            glowColor.green,
-            glowColor.blue,
-            glowColor.alpha
+            "uAccentColor",
+            accentColor.red,
+            accentColor.green,
+            accentColor.blue,
+            accentColor.alpha,
         )
     }
 }

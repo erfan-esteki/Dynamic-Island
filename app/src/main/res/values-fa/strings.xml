@@ -15,14 +15,14 @@
     <string name="status_service_running">پوشش فعال است • در حالت بیکار مخفی</string>
     <string name="status_service_stopped">پوشش متوقف است</string>
 
-    <string name="main_subtitle">پیش‌نمایش زنده (کشیدن به پایین یا نگه‌داشتن: بازشدن • کشیدن به بالا: جمع‌شدن/حذف • کشیدن افقی: جابه‌جایی)</string>
+    <string name="main_subtitle">پیش‌نمایش زنده (لمس / نگه‌داشتن: بازشدن • کشیدن به بالا: کوچک/جمع‌شدن • کشیدن افقی: جابه‌جایی)</string>
     <string name="preview_idle_hint">جزیره در حالت بیکار کاملاً مخفی است — یکی از رویدادهای آزمایشی زیر را بزنید</string>
     <string name="btn_start_island">شروع جزیره پویا</string>
     <string name="btn_stop_service">توقف سرویس</string>
-    <string name="engine_title">موتور Gooey، لبه مایع و افکت Genie فعال</string>
-    <string name="tier_agsl_name">شیدر AGSL SDF با درخشش لبه</string>
-    <string name="tier_render_effect_name">افکت محوشدگی RenderEffect</string>
-    <string name="tier_canvas_metaball_name">منحنی بزیه دقیق Metaball</string>
+    <string name="engine_title">موتور سطح و شیشه استاندارد اپل</string>
+    <string name="tier_agsl_name">شیدر شیشه مات و سطح نرم AGSL</string>
+    <string name="tier_render_effect_name">شیشه مات با افکت RenderEffect</string>
+    <string name="tier_canvas_metaball_name">سطح برداری نرم مات و شیشه‌ای</string>
 
     <string name="section_permissions">مجوزها</string>
     <string name="perm_overlay">نمایش روی سایر برنامه‌ها (الزامی)</string>
@@ -45,17 +45,13 @@
     <string name="block_popups_limitations">محدودیت اندروید: برنامه‌های عادی نمی‌توانند مستقیماً بنرهای سیستم را مسدود کنند. این قابلیت از سرکوب بصری حالت مزاحم نشوید (SUPPRESSED_EFFECT_PEEK) استفاده می‌کند در حالی که آلارم، رسانه و تماس‌ها مجاز می‌مانند. اعلان‌ها همچنان به جزیره می‌رسند و در کشوی اعلان باقی می‌مانند، اما در برخی رابط‌های کاربری یا برنامه‌های دارای مجوز دور زدن DND ممکن است بنر همچنان نمایش داده شود و آیکون DND در نوار وضعیت دیده شود.</string>
 
     <string name="section_appearance">ظاهر و رفتار</string>
-    <string name="label_expanded_card_mode">نمای کارت‌های بازشده</string>
-    <string name="card_mode_stack">پشته</string>
-    <string name="card_mode_carousel">چرخ‌وفلک</string>
     <string name="label_glass_mode">حالت شیشه‌ای (Glass Mode)</string>
-    <string name="label_glass_mode_desc">سطح نیمه‌شفاف شیشه‌ای با درخشش لبه</string>
+    <string name="label_glass_mode_desc">شیشه مات نیمه‌شفاف با نمایش پس‌زمینه و حاشیه ظریف (خاموش = مشکی مات اپل)</string>
     <string name="label_hide_when_idle">مخفی‌سازی کامل هنگام بیکاری</string>
     <string name="label_hide_when_idle_desc">تنها هنگام رویدادها ظاهر شده و پس از عدم فعالیت محو می‌شود</string>
     <string name="label_auto_hide_delay">زمان محوشدن خودکار: %1$s ثانیه</string>
-    <string name="label_liquify_drips">لبه مایع و قطره‌ای (Liquify)</string>
     <string name="label_haptic_feedback">بازخورد لرزشی (Haptic)</string>
-    <string name="label_glow_intensity">شدت درخشش لبه: %1$s</string>
+    <string name="label_glow_intensity">خط حاشیه رنگی: %1$s</string>
 
     <string name="section_pixel_layout">تنظیم دقیق پیکسلی موقعیت و اندازه</string>
     <string name="pixel_layout_subtitle">گام‌های ۱ پیکسلی، ذخیره دائمی و اعمال زنده روی جزیره</string>
@@ -70,6 +66,7 @@
     <string name="demo_music">موسیقی</string>
     <string name="demo_incoming_call">تماس</string>
     <string name="demo_timer">تایمر</string>
+    <string name="demo_volume">صدا</string>
     <string name="demo_charging">شارژ</string>
     <string name="demo_bluetooth">بلوتوث</string>
     <string name="demo_face_id">فیس‌آیدی</string>
@@ -80,16 +77,10 @@
     <string name="demo_clear_all">پاک کردن همه (حالت بیکار)</string>
 
     <string name="island_idle_title">جزیره پویا</string>
-    <string name="island_live_activity">فعالیت زنده</string>
-    <string name="island_hint_multi">افقی: جابه‌جایی • بالا: بلعیدن</string>
-    <string name="island_hint_single">کشیدن به بالا: بلعیدن در جزیره</string>
-    <string name="island_live_count">زنده: %1$s</string>
     <string name="island_btn_dismiss">حذف</string>
     <string name="island_btn_open">باز کردن</string>
-    <string name="island_cd_toggle_mode">تغییر حالت نمایش کارت‌ها</string>
-    <string name="island_cd_cycle">جابه‌جایی فعالیت زنده</string>
-    <string name="island_cd_collapse">جمع کردن کارت</string>
-    <string name="island_cd_expand_label">گسترش کارت جزیره پویا</string>
+    <string name="island_cd_collapse">جمع کردن جزیره</string>
+    <string name="island_cd_expand_label">گسترش جزیره پویا</string>
     <string name="island_cd_mute">تغییر وضعیت سکوت</string>
     <string name="island_cd_play_pause">پخش یا توقف</string>
     <string name="island_cd_previous">قطعه قبلی</string>
@@ -111,9 +102,12 @@
     <string name="act_temp_format">%1$s • %2$s</string>
     <string name="act_media_playing">در حال پخش</string>
     <string name="act_media_paused">متوقف</string>
-    <string name="act_silent_mode">حالت سکوت</string>
-    <string name="act_vibrate_mode">حالت لرزش</string>
+    <string name="act_silent_mode">بی‌صدا</string>
+    <string name="act_vibrate_mode">لرزش</string>
     <string name="act_sound">صدا</string>
+    <string name="act_call_volume">صدای مکالمه</string>
+    <string name="act_ring_volume">صدای زنگ</string>
+    <string name="act_alarm_volume">صدای زنگ هشدار</string>
     <string name="act_ringer_normal">زنگ فعال</string>
     <string name="act_ringer_vibrate">لرزش</string>
     <string name="act_ringer_silent">بی‌صدا</string>

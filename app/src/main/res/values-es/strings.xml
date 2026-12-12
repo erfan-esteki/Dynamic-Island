@@ -15,14 +15,14 @@
     <string name="status_service_running">Superposición activa • Oculta en reposo</string>
     <string name="status_service_stopped">Superposición detenida</string>
 
-    <string name="main_subtitle">Vista previa (Deslizar abajo / Mantener: Expandir • Arriba: Contraer • Lados: Cambiar)</string>
+    <string name="main_subtitle">Vista previa (Tocar / Mantener: Expandir • Arriba: Contraer • Lados: Cambiar)</string>
     <string name="preview_idle_hint">La isla se oculta en reposo — prueba un evento abajo</string>
     <string name="btn_start_island">Iniciar Isla</string>
     <string name="btn_stop_service">Detener Servicio</string>
-    <string name="engine_title">Motor Gooey, Liquify y Genie Activo</string>
-    <string name="tier_agsl_name">Shader AGSL SDF con brillo de borde</string>
-    <string name="tier_render_effect_name">Desenfoque RenderEffect</string>
-    <string name="tier_canvas_metaball_name">Metaball Bézier cúbico exacto</string>
+    <string name="engine_title">Motor de Superficie y Cristal Apple</string>
+    <string name="tier_agsl_name">Cristal esmerilado AGSL y superficie SDF</string>
+    <string name="tier_render_effect_name">Cristal esmerilado RenderEffect</string>
+    <string name="tier_canvas_metaball_name">Superficie vectorial suave mate y cristal</string>
 
     <string name="section_permissions">Permisos</string>
     <string name="perm_overlay">Mostrar sobre otras apps (Obligatorio)</string>
@@ -45,17 +45,13 @@
     <string name="block_popups_limitations">Limitación de Android: las apps estándar no pueden interceptar directamente los banners del sistema. Esto usa la supresión visual de No molestar (SUPPRESSED_EFFECT_PEEK) permitiendo alarmas, multimedia y llamadas. Las notificaciones siguen llegando a la isla y a la barra, aunque algunas capas OEM o apps con excepción de No molestar pueden mostrar banners y puede aparecer el icono de No molestar.</string>
 
     <string name="section_appearance">Apariencia y comportamiento</string>
-    <string name="label_expanded_card_mode">Estilo de tarjetas expandidas</string>
-    <string name="card_mode_stack">Pila</string>
-    <string name="card_mode_carousel">Carrusel</string>
     <string name="label_glass_mode">Modo Cristal (Glass)</string>
-    <string name="label_glass_mode_desc">Superficie translúcida con brillo especular</string>
+    <string name="label_glass_mode_desc">Cristal esmerilado translúcido con borde luminoso sutil (apagado = negro mate Apple)</string>
     <string name="label_hide_when_idle">Ocultar totalmente en reposo</string>
     <string name="label_hide_when_idle_desc">Aparece solo con eventos y se oculta tras inactividad</string>
     <string name="label_auto_hide_delay">Ocultación automática: %1$s s</string>
-    <string name="label_liquify_drips">Gotas líquidas en el borde (Liquify)</string>
     <string name="label_haptic_feedback">Respuesta háptica</string>
-    <string name="label_glow_intensity">Intensidad de brillo: %1$s</string>
+    <string name="label_glow_intensity">Línea de acento: %1$s</string>
 
     <string name="section_pixel_layout">Posición y tamaño al píxel (px)</string>
     <string name="pixel_layout_subtitle">Pasos de 1 px, guardado y aplicado en vivo</string>
@@ -70,6 +66,7 @@
     <string name="demo_music">Música</string>
     <string name="demo_incoming_call">Llamada</string>
     <string name="demo_timer">Temporizador</string>
+    <string name="demo_volume">Volumen</string>
     <string name="demo_charging">Carga</string>
     <string name="demo_bluetooth">Bluetooth</string>
     <string name="demo_face_id">Face ID</string>
@@ -80,16 +77,10 @@
     <string name="demo_clear_all">Limpiar todo (Reposo)</string>
 
     <string name="island_idle_title">Dynamic Island</string>
-    <string name="island_live_activity">Actividad en vivo</string>
-    <string name="island_hint_multi">Lados: Cambiar • Arriba: Ocultar</string>
-    <string name="island_hint_single">Desliza arriba: Absorber en la isla</string>
-    <string name="island_live_count">Activas: %1$s</string>
     <string name="island_btn_dismiss">Cerrar</string>
     <string name="island_btn_open">Abrir</string>
-    <string name="island_cd_toggle_mode">Cambiar diseño</string>
-    <string name="island_cd_cycle">Cambiar actividad</string>
-    <string name="island_cd_collapse">Contraer tarjeta</string>
-    <string name="island_cd_expand_label">Expandir tarjeta de Dynamic Island</string>
+    <string name="island_cd_collapse">Contraer isla</string>
+    <string name="island_cd_expand_label">Expandir Dynamic Island</string>
     <string name="island_cd_mute">Silenciar o activar sonido</string>
     <string name="island_cd_play_pause">Reproducir o pausar</string>
     <string name="island_cd_previous">Pista anterior</string>
@@ -114,6 +105,9 @@
     <string name="act_silent_mode">Silencio</string>
     <string name="act_vibrate_mode">Vibración</string>
     <string name="act_sound">Volumen</string>
+    <string name="act_call_volume">Volumen de llamada</string>
+    <string name="act_ring_volume">Tono</string>
+    <string name="act_alarm_volume">Alarma</string>
     <string name="act_ringer_normal">Sonido</string>
     <string name="act_ringer_vibrate">Vibrar</string>
     <string name="act_ringer_silent">Silencio</string>

@@ -17,6 +17,43 @@ sealed interface IslandActivity {
     val contentIntentKey: String? get() = null
     val isPersistent: Boolean get() = false
 
+    data class Volume(
+        val volumePercent: Int,
+        val streamKind: VolumeStreamKind = VolumeStreamKind.MEDIA,
+        val isMuted: Boolean = volumePercent == 0,
+        val ringerMode: RingerState = RingerState.NORMAL,
+        override val updatedAtMillis: Long = 0L,
+    ) : IslandActivity {
+        override val id: String = ID
+        override val priority: Int = 125
+        override val compactTitle: String
+            get() = when {
+                isMuted -> "Silent"
+                streamKind == VolumeStreamKind.VOICE_CALL -> "Call Volume"
+                streamKind == VolumeStreamKind.RING -> "Ringtone"
+                streamKind == VolumeStreamKind.ALARM -> "Alarm"
+                else -> "Volume"
+            }
+        override val compactBadge: String
+            get() = "${volumePercent.coerceIn(0, 100)}%"
+        override val detailSubtitle: String
+            get() = when (ringerMode) {
+                RingerState.SILENT -> "Silent"
+                RingerState.VIBRATE -> "Vibrate"
+                RingerState.NORMAL -> compactTitle
+            }
+        override val accentHex: Long
+            get() = when {
+                isMuted -> 0xFFFF453AL
+                streamKind == VolumeStreamKind.VOICE_CALL -> 0xFF30D158L
+                else -> 0xFFE5E7EBL
+            }
+
+        companion object {
+            const val ID = "system_volume"
+        }
+    }
+
     data class Battery(
         val levelPercent: Int,
         val isCharging: Boolean,
@@ -43,8 +80,8 @@ sealed interface IslandActivity {
             }
         override val accentHex: Long
             get() = when {
-                isCharging -> 0xFF22C55EL
-                levelPercent <= 20 -> 0xFFEF4444L
+                isCharging -> 0xFF30D158L
+                levelPercent <= 20 -> 0xFFFF453AL
                 else -> 0xFF38BDF8L
             }
 
@@ -55,10 +92,13 @@ sealed interface IslandActivity {
 
     data class Audio(
         val isPlaying: Boolean,
-        val volumePercent: Int,
-        val ringerMode: RingerState,
+        val volumePercent: Int = 70,
+        val ringerMode: RingerState = RingerState.NORMAL,
         val trackTitle: String = "Now Playing",
         val artist: String = "",
+        val progressFraction: Float = 0.35f,
+        val elapsedSeconds: Long = 0L,
+        val durationSeconds: Long = 0L,
         override val packageName: String? = null,
         override val iconKey: String? = null,
         val albumArtKey: String? = null,
@@ -70,27 +110,13 @@ sealed interface IslandActivity {
         override val priority: Int = if (isPlaying) 95 else 55
         override val isPersistent: Boolean get() = isPlaying
         override val compactTitle: String
-            get() = when {
-                isPlaying -> trackTitle
-                ringerMode == RingerState.SILENT -> "Silent Mode"
-                ringerMode == RingerState.VIBRATE -> "Vibrate Mode"
-                else -> trackTitle.ifBlank { "Volume" }
-            }
+            get() = trackTitle.ifBlank { "Now Playing" }
         override val compactBadge: String
             get() = "$volumePercent%"
         override val detailSubtitle: String
-            get() {
-                if (artist.isNotBlank()) return artist
-                val modeText = when (ringerMode) {
-                    RingerState.NORMAL -> "Ring On"
-                    RingerState.VIBRATE -> "Vibrate"
-                    RingerState.SILENT -> "Silent"
-                }
-                val playback = if (isPlaying) "Now Playing" else "Paused"
-                return "$playback • $modeText"
-            }
+            get() = artist.ifBlank { if (isPlaying) "Now Playing" else "Paused" }
         override val accentHex: Long
-            get() = if (isPlaying) 0xFFA855F7L else 0xFF38BDF8L
+            get() = if (isPlaying) 0xFFBF5AF2L else 0xFF94A3B8L
 
         companion object {
             const val ID = "system_audio"
@@ -128,7 +154,7 @@ sealed interface IslandActivity {
                 if (state == CallState.INCOMING) "Incoming Call" else "On Call"
             }
         override val accentHex: Long
-            get() = if (state == CallState.INCOMING) 0xFF22C55EL else 0xFF10B981L
+            get() = 0xFF30D158L
 
         companion object {
             const val ID = "live_call"
@@ -152,7 +178,7 @@ sealed interface IslandActivity {
             get() = "${PersianFormatters.formatDurationSeconds(remainingSeconds, AppLanguage.ENGLISH)} / ${
                 PersianFormatters.formatDurationSeconds(totalSeconds, AppLanguage.ENGLISH)
             }"
-        override val accentHex: Long = 0xFFF59E0BL
+        override val accentHex: Long = 0xFFFF9F0AL
     }
 
     data class Bluetooth(
@@ -178,7 +204,7 @@ sealed interface IslandActivity {
                 "Disconnected"
             }
         override val accentHex: Long
-            get() = if (isConnected) 0xFF3B82F6L else 0xFF64748BL
+            get() = if (isConnected) 0xFF0A84FFL else 0xFF64748BL
 
         companion object {
             const val ID = "system_bluetooth"
@@ -198,7 +224,7 @@ sealed interface IslandActivity {
         override val detailSubtitle: String
             get() = if (state == FaceIdState.UNLOCKED) "Unlocked" else "Verifying…"
         override val accentHex: Long
-            get() = if (state == FaceIdState.UNLOCKED) 0xFF22C55EL else 0xFF38BDF8L
+            get() = if (state == FaceIdState.UNLOCKED) 0xFF30D158L else 0xFF0A84FFL
 
         companion object {
             const val ID = "system_face_id"
@@ -222,7 +248,7 @@ sealed interface IslandActivity {
         override val compactBadge: String = distanceText.ifBlank { "Nav" }
         override val detailSubtitle: String
             get() = if (etaText.isNotBlank()) "$distanceText • ETA $etaText" else distanceText
-        override val accentHex: Long = 0xFF0EA5E9L
+        override val accentHex: Long = 0xFF0A84FFL
 
         companion object {
             const val ID = "live_navigation"
@@ -250,7 +276,7 @@ sealed interface IslandActivity {
             get() = "$homeScore - $awayScore"
         override val detailSubtitle: String
             get() = listOf(league, statusText).filter { it.isNotBlank() }.joinToString(" • ")
-        override val accentHex: Long = 0xFF10B981L
+        override val accentHex: Long = 0xFF30D158L
 
         companion object {
             const val ID = "live_score"
@@ -277,7 +303,7 @@ sealed interface IslandActivity {
                 cardLabel
             ).filter { it.isNotBlank() }.joinToString(" • ")
         override val accentHex: Long
-            get() = if (approved) 0xFF22C55EL else 0xFFEF4444L
+            get() = if (approved) 0xFF30D158L else 0xFFFF453AL
     }
 
     data class Notification(
@@ -296,8 +322,15 @@ sealed interface IslandActivity {
         override val compactBadge: String = appName.take(10)
         override val detailSubtitle: String
             get() = if (body.isNotBlank()) "$appName • $body" else appName
-        override val accentHex: Long = 0xFF06B6D4L
+        override val accentHex: Long = 0xFF64D2FFL
     }
+}
+
+enum class VolumeStreamKind {
+    MEDIA,
+    VOICE_CALL,
+    RING,
+    ALARM
 }
 
 enum class ChargeSource {
@@ -338,11 +371,6 @@ enum class NavDirection {
     ARRIVE
 }
 
-enum class ExpandedCardMode {
-    STACK,
-    CAROUSEL
-}
-
 enum class IslandDisplayMode {
     HIDDEN,
     MINIMAL,
@@ -357,13 +385,11 @@ data class IslandSettings(
     val glassMode: Boolean = false,
     val blockNotificationPopups: Boolean = false,
     val offsetXPx: Int = 0,
-    val offsetYPx: Int = 24,
-    val compactWidthPx: Int = 560,
-    val compactHeightPx: Int = 110,
+    val offsetYPx: Int = 28,
+    val compactWidthPx: Int = 632,
+    val compactHeightPx: Int = 102,
     val hapticEnabled: Boolean = true,
-    val glowIntensity: Float = 0.85f,
-    val expandedCardMode: ExpandedCardMode = ExpandedCardMode.STACK,
-    val liquifyDripsEnabled: Boolean = true,
+    val glowIntensity: Float = 0.55f,
 ) {
     fun sanitized(): IslandSettings = copy(
         autoHideSeconds = autoHideSeconds.coerceIn(MIN_AUTO_HIDE_SEC, MAX_AUTO_HIDE_SEC),
@@ -375,6 +401,15 @@ data class IslandSettings(
     )
 
     companion object {
+        // Apple Dynamic Island compact specification: 230 x 36.67 pt
+        const val APPLE_COMPACT_WIDTH_DP = 230f
+        const val APPLE_COMPACT_HEIGHT_DP = 36.67f
+        const val APPLE_MINIMAL_WIDTH_DP = 40f
+        const val APPLE_MINIMAL_HEIGHT_DP = 36.67f
+        const val APPLE_EXPANDED_WIDTH_DP = 371f
+        const val APPLE_EXPANDED_CORNER_RADIUS_DP = 44f
+        const val APPLE_INNER_MARGIN_DP = 14f
+
         const val MIN_AUTO_HIDE_SEC = 3
         const val MAX_AUTO_HIDE_SEC = 30
         const val MIN_OFFSET_X_PX = -400
@@ -390,9 +425,9 @@ data class IslandSettings(
             val safeDensity = density.coerceIn(1f, 4.5f)
             return IslandSettings(
                 offsetXPx = 0,
-                offsetYPx = (8f * safeDensity).roundToInt(),
-                compactWidthPx = (212f * safeDensity).roundToInt(),
-                compactHeightPx = (40f * safeDensity).roundToInt(),
+                offsetYPx = (10f * safeDensity).roundToInt(),
+                compactWidthPx = (APPLE_COMPACT_WIDTH_DP * safeDensity).roundToInt(),
+                compactHeightPx = (APPLE_COMPACT_HEIGHT_DP * safeDensity).roundToInt(),
             ).sanitized()
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import ir.dynamicisland.persian.util.AppLanguage
@@ -27,19 +28,61 @@ import ir.dynamicisland.persian.util.LocaleHelper
 val LocalAppLanguage = compositionLocalOf { AppLanguage.ENGLISH }
 val LocalHostContext = staticCompositionLocalOf<Context?> { null }
 
+/**
+ * Apple Dynamic Island visual tokens and HIG dimensional proportions.
+ * Default surfaces are matte black opaque with high-contrast foregrounds;
+ * Glass mode switches to translucent frosted smoke with a 1dp light rim.
+ */
+object IslandDesignTokens {
+    // Official Apple Dynamic Island reference dimensions (pt -> dp proportions)
+    val ReferenceScreenWidthDp = 393f
+    val CompactDefaultWidth = 230.dp
+    val CompactDefaultHeight = 36.67.dp
+    val MinimalDefaultWidth = 42.dp
+    val MinimalDefaultHeight = 36.67.dp
+    val SatelliteDiameter = 36.67.dp
+    val SatelliteGap = 8.dp
+    val ExpandedReferenceWidth = 371.dp
+    val ExpandedMinHeight = 84.dp
+    val ExpandedMaxHeight = 160.dp
+    val ExpandedCornerRadius = 44.dp
+    val ExpandedInnerMargin = 14.dp
+    val CameraCutoutSafeGap = 36.dp
+
+    // Surface & border colors
+    val MatteBlack = Color(0xFF000000)
+    val GlassSurface = Color(0x8C121622)
+    val GlassRimHighlight = Color(0x4DFFFFFF)
+    val GlassRimLowlight = Color(0x1AFFFFFF)
+    val GlassControlFill = Color(0x2EFFFFFF)
+    val MatteControlFill = Color(0xFF1C1C1E)
+    val TrackBackground = Color(0x38FFFFFF)
+
+    // High-contrast Apple-calibrated foregrounds & accents
+    val TextPrimary = Color(0xFFFFFFFF)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val CallAcceptGreen = Color(0xFF30D158)
+    val CallDeclineRed = Color(0xFFFF453A)
+    val TimerAmber = Color(0xFFFF9F0A)
+    val VolumeBlue = Color(0xFF0A84FF)
+    val BatteryGreen = Color(0xFF30D158)
+    val BatteryRed = Color(0xFFFF453A)
+    val MusicPink = Color(0xFFFF375F)
+}
+
 private val IslandColorScheme = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF031926),
-    secondary = Color(0xFFA855F7),
-    onSecondary = Color(0xFF1E0B33),
-    tertiary = Color(0xFF22C55E),
-    background = Color(0xFF090D16),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF111827),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF334155),
+    primary = Color(0xFF0A84FF),
+    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFFBF5AF2),
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFF30D158),
+    background = Color(0xFF090B10),
+    onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF141720),
+    onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF1C202B),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    outline = Color(0xFF2C313F),
 )
 
 /**
@@ -76,49 +119,63 @@ private fun buildTypography(fontFamily: FontFamily): Typography {
             fontFamily = fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
-            lineHeight = 30.sp,
+            lineHeight = 28.sp,
+            letterSpacing = (-0.3).sp,
+        ),
+        titleLarge = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
+            letterSpacing = (-0.25).sp,
+            fontFeatureSettings = "tnum",
         ),
         titleMedium = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp,
-            lineHeight = 24.sp,
+            lineHeight = 21.sp,
+            letterSpacing = (-0.2).sp,
         ),
         titleSmall = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            letterSpacing = (-0.1).sp,
+        ),
+        bodyMedium = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         ),
-        bodyMedium = TextStyle(
-            fontFamily = fontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 22.sp,
-        ),
         bodySmall = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.Normal,
+            fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
-            lineHeight = 18.sp,
+            lineHeight = 16.sp,
         ),
         labelLarge = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
-            lineHeight = 18.sp,
+            lineHeight = 16.sp,
+            fontFeatureSettings = "tnum",
         ),
         labelMedium = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
-            lineHeight = 16.sp,
+            lineHeight = 15.sp,
+            fontFeatureSettings = "tnum",
         ),
         labelSmall = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,
             lineHeight = 14.sp,
+            fontFeatureSettings = "tnum",
         ),
     )
 }
