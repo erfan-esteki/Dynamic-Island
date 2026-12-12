@@ -2043,6 +2043,7 @@ private fun compactLeadingLabel(activity: IslandActivity, language: AppLanguage)
         is IslandActivity.Call -> activity.callerName.ifBlank { stringResource(R.string.act_call_incoming) }
         is IslandActivity.LiveScore -> activity.homeTeam
         is IslandActivity.Notification -> activity.title.ifBlank { activity.appName }
+        is IslandActivity.Volume -> activity.compactTitle
         else -> localizedCompactTitle(activity, language)
     }
 }
@@ -2124,6 +2125,7 @@ private fun activityLinearIcon(activity: IslandActivity): ImageVector {
         is IslandActivity.LiveScore -> Icons.Outlined.SportsSoccer
         is IslandActivity.Payment -> Icons.Outlined.CreditCard
         is IslandActivity.Notification -> Icons.Outlined.Notifications
+        is IslandActivity.Volume -> Icons.Outlined.VolumeUp
     }
 }
 
@@ -2151,6 +2153,7 @@ private fun localizedCompactTitle(activity: IslandActivity, language: AppLanguag
         is IslandActivity.LiveScore -> "${activity.homeTeam} vs ${activity.awayTeam}"
         is IslandActivity.Payment -> activity.merchant
         is IslandActivity.Notification -> activity.title.ifBlank { activity.appName }
+        is IslandActivity.Volume -> activity.compactTitle
     }
 }
 
@@ -2181,6 +2184,7 @@ private fun localizedCompactBadge(activity: IslandActivity, language: AppLanguag
         is IslandActivity.LiveScore -> PersianFormatters.formatDigits("${activity.homeScore}-${activity.awayScore}", language)
         is IslandActivity.Payment -> PersianFormatters.formatDigits(activity.amountText, language)
         is IslandActivity.Notification -> activity.appName.ifBlank { stringResource(R.string.act_notification_badge) }
+        is IslandActivity.Volume -> PersianFormatters.formatPercent(activity.volumePercent, language)
     }
 }
 
@@ -2268,5 +2272,7 @@ private fun localizedDetailSubtitle(activity: IslandActivity, language: AppLangu
         is IslandActivity.Notification -> {
             if (activity.body.isNotBlank()) "${activity.appName} • ${activity.body}" else activity.appName
         }
+
+        is IslandActivity.Volume -> activity.detailSubtitle
     }
 }
