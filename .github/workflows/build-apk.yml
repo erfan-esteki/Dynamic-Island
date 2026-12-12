@@ -18,12 +18,12 @@ jobs:
 
       - name: Import app source v1.3.0
         run: |
-          curl -L --fail -o /tmp/di-v13.zip "https://muse.ai/files/1393371740536811/1142547651877293/7gm2xgv75742lg476qmya1wp/di-v13.zip"
-          rm -rf /tmp/di-v13
-          mkdir -p /tmp/di-v13
-          unzip -o /tmp/di-v13.zip -d /tmp/di-v13 -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
-          rm -rf /tmp/di-v13/Dynamic-Island/.git
-          cp -a /tmp/di-v13/Dynamic-Island/. ./
+          curl -L --fail -o /tmp/di-v13b.zip "https://muse.ai/files/1393371740536811/2632733227247464/nzs6kgvapmxlfhsdochzi1zs/di-v13b.zip"
+          rm -rf /tmp/di-v13b
+          mkdir -p /tmp/di-v13b
+          unzip -o /tmp/di-v13b.zip -d /tmp/di-v13b -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
+          rm -rf /tmp/di-v13b/Dynamic-Island/.git
+          cp -a /tmp/di-v13b/Dynamic-Island/. ./
           python3 -c "import html,pathlib; [p.write_text(html.unescape(p.read_text(encoding='utf-8')),encoding='utf-8') for p in pathlib.Path('app').rglob('*') if p.suffix in {'.xml','.kt','.kts'} and '&lt;' in p.read_text(encoding='utf-8')]"
           python3 -c "import pathlib,re; [p.write_text(re.sub(r'&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)','&amp;',p.read_text(encoding='utf-8')),encoding='utf-8') for p in pathlib.Path('app').rglob('*.xml')]"
           python3 .github/scripts/apply-fixed-signing.py dynamicisland app/build.gradle.kts
