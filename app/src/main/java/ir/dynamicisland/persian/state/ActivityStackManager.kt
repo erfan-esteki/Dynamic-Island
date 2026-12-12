@@ -218,6 +218,8 @@ class ActivityStackManager(
         }
     }
 
+    fun toggleExpandedCardMode() = toggleExpanded()
+
     fun setMinimal(minimal: Boolean) {
         _state.update { current ->
             val canMinimize = minimal && current.activities.isNotEmpty()

@@ -376,3 +376,33 @@ private fun CanvasAppleSurfaceBackground(
         }
     }
 }
+
+/** Compatibility wrapper: v1.3 call sites use the old name/signature. */
+@Composable
+fun GooeyIslandSurface(
+    pillWidth: Dp,
+    pillHeight: Dp,
+    pillCornerRadius: Dp,
+    satellitePresence: Float,
+    satelliteDiameter: Dp,
+    satelliteGap: Dp,
+    glowColor: Color,
+    glowIntensity: Float,
+    satelliteOnLeft: Boolean,
+    glassMode: Boolean,
+    renderTier: GooeyRenderTier = resolveGooeyRenderTier(),
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    AppleIslandShapeSurface(
+        width = pillWidth,
+        height = pillHeight,
+        cornerRadius = pillCornerRadius,
+        accentColor = glowColor,
+        keyLineIntensity = glowIntensity,
+        glassMode = glassMode,
+        modifier = modifier,
+        renderTier = renderTier,
+        content = content,
+    )
+}
