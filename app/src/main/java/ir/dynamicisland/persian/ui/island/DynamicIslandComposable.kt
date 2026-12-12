@@ -878,6 +878,17 @@ private fun AppleExpandedIslandContent(
                     onOpen = onOpenActivity,
                     onDismiss = { onDismissActivity(primary.id) },
                 )
+
+                is IslandActivity.Volume -> ExpandedVolumeContent(
+                    audio = IslandActivity.Audio(
+                        isPlaying = false,
+                        volumePercent = primary.volumePercent,
+                        ringerMode = primary.ringerMode,
+                        updatedAtMillis = primary.updatedAtMillis,
+                    ),
+                    glassMode = glassMode,
+                    onToggleMute = onToggleMute,
+                )
             }
         }
 
@@ -2013,6 +2024,7 @@ private fun expandedHeightForActivity(
         is IslandActivity.LiveScore -> 118.dp
         is IslandActivity.Payment -> 88.dp
         is IslandActivity.Notification -> 102.dp
+        is IslandActivity.Volume -> 88.dp
         null -> 88.dp
     }
     val withDots = if (hasMultiple) base + 14.dp else base
