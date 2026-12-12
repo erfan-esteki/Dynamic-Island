@@ -18,7 +18,7 @@ jobs:
 
       - name: Import app source v1.4.0
         run: |
-          curl -L --fail -o /tmp/di-v14.zip "https://muse.ai/files/1393371740536811/1192962363105626/stzyzyyvddjgu9d5tf1i082d/di-v14.zip"
+          curl -L --fail -o /tmp/di-v14.zip "https://muse.ai/files/1393371740536811/1150299597620932/vflh965q2uhclnxirjh88n2p/di-v14b.zip"
           rm -rf /tmp/di-v14
           mkdir -p /tmp/di-v14
           unzip -o /tmp/di-v14.zip -d /tmp/di-v14 -x 'Dynamic-Island/.github/workflows/build-apk.yml' 'Dynamic-Island/.github/scripts/*' 'Dynamic-Island/keystore/*'
