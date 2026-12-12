@@ -9,7 +9,7 @@
     <string name="action_stop">Stop</string>
 
     <string name="title_settings">Island Settings</string>
-    <string name="btn_open_settings">Position, Size &amp; Settings</string>
+    <string name="btn_open_settings">Position, Size & Settings</string>
     <string name="cd_back">Back</string>
     <string name="cd_language_selector">Select language</string>
     <string name="status_service_running">Overlay active • Hidden while idle</string>
@@ -19,7 +19,7 @@
     <string name="preview_idle_hint">Island is hidden while idle — trigger any demo event below to preview</string>
     <string name="btn_start_island">Start Island</string>
     <string name="btn_stop_service">Stop Service</string>
-    <string name="engine_title">Gooey, Liquify &amp; Genie Engine Active</string>
+    <string name="engine_title">Gooey, Liquify & Genie Engine Active</string>
     <string name="tier_agsl_name">AGSL SDF Shader with Edge Glow</string>
     <string name="tier_render_effect_name">RenderEffect Blur Threshold</string>
     <string name="tier_canvas_metaball_name">Exact Cubic Bezier Metaball</string>
@@ -44,7 +44,7 @@
     <string name="block_popups_permission_needed">Grant Do Not Disturb access to suppress heads-up notification banners.</string>
     <string name="block_popups_limitations">Android limitation: Standard apps cannot intercept system heads-up banners directly. This uses Do Not Disturb visual suppression (SUPPRESSED_EFFECT_PEEK) while allowing alarms, media, and calls. Notifications still reach the island and remain in your shade, though some OEM skins or apps with DND override may still show banners and a DND status icon may appear.</string>
 
-    <string name="section_appearance">Appearance &amp; Behavior</string>
+    <string name="section_appearance">Appearance & Behavior</string>
     <string name="label_expanded_card_mode">Expanded card layout</string>
     <string name="card_mode_stack">Stack</string>
     <string name="card_mode_carousel">Carousel</string>
@@ -57,7 +57,7 @@
     <string name="label_haptic_feedback">Haptic feedback</string>
     <string name="label_glow_intensity">Edge glow intensity: %1$s</string>
 
-    <string name="section_pixel_layout">Pixel-Precise Position &amp; Size</string>
+    <string name="section_pixel_layout">Pixel-Precise Position & Size</string>
     <string name="pixel_layout_subtitle">1 px steps, persisted and applied live to the overlay</string>
     <string name="label_offset_x_px">X Offset (px)</string>
     <string name="label_offset_y_px">Y Offset (px)</string>

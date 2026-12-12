@@ -818,7 +818,7 @@ private fun CompactPillContent(
 @Composable
 private fun ExpandedIslandContainer(
     primary: IslandActivity,
-    allActivities: List&lt;IslandActivity&gt;,
+    allActivities: List<IslandActivity>,
     cardMode: ExpandedCardMode,
     glassMode: Boolean,
     hapticEnabled: Boolean,
@@ -1053,7 +1053,7 @@ private fun ExpandedIslandContainer(
 @Composable
 private fun ExpandedActivityDeck(
     primary: IslandActivity,
-    allActivities: List&lt;IslandActivity&gt;,
+    allActivities: List<IslandActivity>,
     cardMode: ExpandedCardMode,
     glassMode: Boolean,
     hapticEnabled: Boolean,

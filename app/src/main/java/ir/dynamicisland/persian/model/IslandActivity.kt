@@ -399,7 +399,7 @@ data class IslandSettings(
 }
 
 data class IslandUiState(
-    val activities: List&lt;IslandActivity&gt; = emptyList(),
+    val activities: List<IslandActivity> = emptyList(),
     val primaryActivityId: String? = null,
     val isExpanded: Boolean = false,
     val isMinimal: Boolean = false,

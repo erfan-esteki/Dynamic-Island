@@ -9,7 +9,7 @@
     <string name="action_stop">Stoppen</string>
 
     <string name="title_settings">Island-Einstellungen</string>
-    <string name="btn_open_settings">Position, Größe &amp; Einstellungen</string>
+    <string name="btn_open_settings">Position, Größe & Einstellungen</string>
     <string name="cd_back">Zurück</string>
     <string name="cd_language_selector">Sprache wählen</string>
     <string name="status_service_running">Overlay aktiv • Im Leerlauf ausgeblendet</string>
@@ -19,7 +19,7 @@
     <string name="preview_idle_hint">Im Leerlauf komplett ausgeblendet — unten ein Demo-Ereignis starten</string>
     <string name="btn_start_island">Starten</string>
     <string name="btn_stop_service">Beenden</string>
-    <string name="engine_title">Gooey-, Liquify- &amp; Genie-Engine aktiv</string>
+    <string name="engine_title">Gooey-, Liquify- & Genie-Engine aktiv</string>
     <string name="tier_agsl_name">AGSL SDF Shader mit Randleuchten</string>
     <string name="tier_render_effect_name">RenderEffect Unschärfe-Filter</string>
     <string name="tier_canvas_metaball_name">Exakte kubische Bézier-Metaballs</string>
@@ -44,7 +44,7 @@
     <string name="block_popups_permission_needed">Erteile den „Bitte nicht stören“-Zugriff, um Heads-up-Banner zu unterdrücken.</string>
     <string name="block_popups_limitations">Android-Einschränkung: Normale Apps können System-Banner nicht direkt abfangen. Diese Option nutzt die visuelle DND-Unterdrückung (SUPPRESSED_EFFECT_PEEK) und erlaubt weiterhin Wecker, Medien und Anrufe. Benachrichtigungen erscheinen weiterhin in der Island und in der Leiste; manche OEM-Oberflächen oder Apps mit DND-Ausnahme zeigen Banner jedoch trotzdem an, und ein DND-Symbol kann in der Statusleiste erscheinen.</string>
 
-    <string name="section_appearance">Darstellung &amp; Verhalten</string>
+    <string name="section_appearance">Darstellung & Verhalten</string>
     <string name="label_expanded_card_mode">Ansicht erweiterter Karten</string>
     <string name="card_mode_stack">Stapel</string>
     <string name="card_mode_carousel">Karussell</string>
@@ -57,7 +57,7 @@
     <string name="label_haptic_feedback">Haptisches Feedback</string>
     <string name="label_glow_intensity">Randleuchten-Intensität: %1$s</string>
 
-    <string name="section_pixel_layout">Pixelgenaue Position &amp; Größe (px)</string>
+    <string name="section_pixel_layout">Pixelgenaue Position & Größe (px)</string>
     <string name="pixel_layout_subtitle">1-px-Schritte, gespeichert und live auf das Overlay angewendet</string>
     <string name="label_offset_x_px">X-Versatz (px)</string>
     <string name="label_offset_y_px">Y-Versatz (px)</string>

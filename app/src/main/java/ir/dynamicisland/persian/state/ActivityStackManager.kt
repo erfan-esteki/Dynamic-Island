@@ -30,7 +30,7 @@ class ActivityStackManager(
     private val onSettingsPersisted: ((IslandSettings) -> Unit)? = null,
 ) {
     private val _state = MutableStateFlow(IslandUiState())
-    val state: StateFlow&lt;IslandUiState&gt; = _state.asStateFlow()
+    val state: StateFlow<IslandUiState> = _state.asStateFlow()
 
     private val timerJobs = ConcurrentHashMap<String, Job>()
     private val callTickerJobs = ConcurrentHashMap<String, Job>()
