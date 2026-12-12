@@ -1,12 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Dynamic Island</string>
-    <string name="notification_listener_label">Служба уведомлений Dynamic Island</string>
-    <string name="service_channel_name">Служба Dynamic Island</string>
-    <string name="service_channel_description">Поддерживает наложение Dynamic Island готовым к событиям</string>
-    <string name="service_notification_title">Dynamic Island активен</string>
-    <string name="service_notification_text">Нажмите, чтобы открыть настройки или остановить</string>
-    <string name="action_stop">Стоп</string>
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;notification_listener_label&quot;&gt;Служба уведомлений Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;service_channel_name&quot;&gt;Служба Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;service_channel_description&quot;&gt;Поддерживает наложение Dynamic Island готовым к событиям&lt;/string&gt;
+    &lt;string name=&quot;service_notification_title&quot;&gt;Dynamic Island активен&lt;/string&gt;
+    &lt;string name=&quot;service_notification_text&quot;&gt;Нажмите, чтобы открыть настройки или остановить&lt;/string&gt;
+    &lt;string name=&quot;action_stop&quot;&gt;Стоп&lt;/string&gt;
+
+    <string name="title_settings">Настройки острова</string>
+    <string name="btn_open_settings">Позиция, размер и настройки</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_language_selector">Выбор языка</string>
+    <string name="status_service_running">Наложение активно • Скрыто в покое</string>
+    <string name="status_service_stopped">Наложение остановлено</string>
 
     <string name="main_subtitle">Живой предпросмотр (Вниз / Удержание: Развернуть • Вверх: Свернуть • Вбок: Переключить)</string>
     <string name="preview_idle_hint">Остров скрыт в режиме ожидания — запустите тест ниже</string>
@@ -21,6 +28,7 @@
     <string name="perm_overlay">Поверх других приложений (Обязательно)</string>
     <string name="perm_notifications">Уведомление фоновой службы</string>
     <string name="perm_notification_listener">Доступ к уведомлениям (Музыка, Звонки)</string>
+    <string name="perm_dnd_policy">Доступ «Не беспокоить» (Блокировка баннеров)</string>
     <string name="perm_bluetooth">Устройства Bluetooth поблизости (Опц.)</string>
     <string name="perm_btn_configure">Настроить</string>
     <string name="perm_btn_request">Запросить</string>
@@ -29,6 +37,12 @@
 
     <string name="section_language">Язык</string>
     <string name="language_subtitle">Применяется мгновенно без перезапуска</string>
+
+    <string name="section_popup_blocking">Всплывающие уведомления</string>
+    <string name="label_block_popups">Блокировать всплывающие уведомления</string>
+    <string name="label_block_popups_desc">Скрывает системные баннеры через политику «Не беспокоить», чтобы показывался только остров; при выключении восстанавливает прежний режим</string>
+    <string name="block_popups_permission_needed">Предоставьте доступ к режиму «Не беспокоить» для скрытия всплывающих баннеров.</string>
+    <string name="block_popups_limitations">Ограничение Android: обычные приложения не могут напрямую перехватывать системные баннеры. Используется визуальное подавление «Не беспокоить» (SUPPRESSED_EFFECT_PEEK) с разрешением будильников, медиа и звонков. Уведомления по-прежнему приходят на остров и остаются в шторке, однако некоторые оболочки OEM или приложения с обходом DND могут всё равно показывать баннеры, а в строке состояния может отображаться значок DND.</string>
 
     <string name="section_appearance">Внешний вид и поведение</string>
     <string name="label_expanded_card_mode">Вид развёрнутых карточек</string>
@@ -49,7 +63,7 @@
     <string name="label_offset_y_px">Смещение Y (px)</string>
     <string name="label_width_px">Ширина компактного (px)</string>
     <string name="label_height_px">Высота компактного (px)</string>
-    <string name="btn_reset_layout">Сбросить</string>
+    <string name="btn_reset_layout">Сбросить по умолчанию</string>
     <string name="unit_px">px</string>
 
     <string name="section_live_demos">Тест живых событий</string>
@@ -121,4 +135,4 @@
     <string name="act_payment_paid">Оплата выполнена</string>
     <string name="act_payment_failed">Оплата отклонена</string>
     <string name="act_notification_badge">Новое</string>
-</resources>
+&lt;/resources&gt;

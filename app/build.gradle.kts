@@ -33,8 +33,8 @@ android {
         applicationId = "ir.dynamicisland.persian"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -130,7 +130,6 @@ val downloadVazirmatn = tasks.register("downloadVazirmatn") {
     }
 
     doLast {
-        // Purge any stray temp files from res/font so AAPT2 never sees invalid filenames
         if (fontDir.exists()) {
             fontDir.listFiles()?.forEach { existing ->
                 if (existing.name.endsWith(".tmp")) {

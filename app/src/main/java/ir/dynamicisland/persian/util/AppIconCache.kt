@@ -6,12 +6,13 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 object AppIconCache {
-    private const val MAX_CACHE_ENTRIES = 64
+    private const val MAX_CACHE_ENTRIES = 96
     private const val ICON_SIZE_PX = 96
 
     private val cache = object : LruCache<String, ImageBitmap>(MAX_CACHE_ENTRIES) {}
@@ -21,13 +22,10 @@ object AppIconCache {
         return synchronized(cache) { cache.get(key) }
     }
 
-    fun putBitmap(key: String, bitmap: Bitmap): ImageBitmap {
-        val scaled = if (bitmap.width > ICON_SIZE_PX * 2 || bitmap.height > ICON_SIZE_PX * 2) {
-            Bitmap.createScaledBitmap(bitmap, ICON_SIZE_PX, ICON_SIZE_PX, true)
-        } else {
-            bitmap
-        }
-        val image = scaled.asImageBitmap()
+    fun putBitmap(key: String, bitmap: Bitmap): ImageBitmap? {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
+        val safeCopy = toSafeSoftwareBitmap(bitmap, ICON_SIZE_PX) ?: return null
+        val image = safeCopy.asImageBitmap()
         synchronized(cache) { cache.put(key, image) }
         return image
     }
@@ -43,9 +41,17 @@ object AppIconCache {
         context: Context,
         key: String,
         icon: Icon?,
+        sourcePackageName: String? = null,
     ): ImageBitmap? {
         if (icon == null) return null
-        val drawable = runCatching { icon.loadDrawable(context) }.getOrNull() ?: return null
+        val drawable = runCatching { icon.loadDrawable(context) }.getOrNull()
+            ?: sourcePackageName?.let { pkg ->
+                runCatching {
+                    val pkgContext = context.createPackageContext(pkg, 0)
+                    icon.loadDrawable(pkgContext)
+                }.getOrNull()
+            }
+            ?: return null
         return putDrawable(key, drawable)
     }
 
@@ -53,9 +59,10 @@ object AppIconCache {
         if (packageName.isNullOrBlank()) return null
         val key = appKey(packageName)
         get(key)?.let { return it }
-        val drawable = runCatching {
-            context.packageManager.getApplicationIcon(packageName)
-        }.getOrNull() ?: return null
+        val pm = context.packageManager
+        val drawable = runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
+            ?: runCatching { pm.getApplicationInfo(packageName, 0).loadIcon(pm) }.getOrNull()
+            ?: return null
         return putDrawable(key, drawable)
     }
 
@@ -75,23 +82,37 @@ object AppIconCache {
         synchronized(cache) { cache.remove(key) }
     }
 
+    private fun toSafeSoftwareBitmap(source: Bitmap, targetSizePx: Int): Bitmap? {
+        return runCatching {
+            val software = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                source.config == Bitmap.Config.HARDWARE
+            ) {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            } ?: return null
+
+            if (software.width > targetSizePx * 2 || software.height > targetSizePx * 2) {
+                val scaled = Bitmap.createScaledBitmap(software, targetSizePx, targetSizePx, true)
+                if (scaled !== software) software.recycle()
+                scaled
+            } else {
+                software
+            }
+        }.getOrNull()
+    }
+
     private fun drawableToBitmap(drawable: Drawable, targetSizePx: Int): Bitmap? {
         return runCatching {
             if (drawable is BitmapDrawable && drawable.bitmap != null && !drawable.bitmap.isRecycled) {
-                val bmp = drawable.bitmap
-                if (bmp.width <= targetSizePx * 2 && bmp.height <= targetSizePx * 2) {
-                    return bmp
-                }
-                return Bitmap.createScaledBitmap(bmp, targetSizePx, targetSizePx, true)
+                val safe = toSafeSoftwareBitmap(drawable.bitmap, targetSizePx)
+                if (safe != null) return safe
             }
-            val width = drawable.intrinsicWidth.takeIf { it > 0 }?.coerceAtMost(targetSizePx)
-                ?: targetSizePx
-            val height = drawable.intrinsicHeight.takeIf { it > 0 }?.coerceAtMost(targetSizePx)
-                ?: targetSizePx
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(targetSizePx, targetSizePx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
+            val mutated = drawable.constantState?.newDrawable()?.mutate() ?: drawable
+            mutated.setBounds(0, 0, canvas.width, canvas.height)
+            mutated.draw(canvas)
             bitmap
         }.getOrNull()
     }

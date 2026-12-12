@@ -15,7 +15,6 @@ import android.provider.Settings
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.collectAsState
@@ -38,6 +37,7 @@ import ir.dynamicisland.persian.state.IslandActionRegistry
 import ir.dynamicisland.persian.ui.island.DynamicIslandView
 import ir.dynamicisland.persian.ui.theme.DynamicIslandTheme
 import ir.dynamicisland.persian.util.AppLanguage
+import ir.dynamicisland.persian.util.HeadsUpBlocker
 import ir.dynamicisland.persian.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,10 +54,10 @@ class DynamicIslandService : Service() {
     private var overlayRoot: FrameLayout? = null
     private var overlayComposeView: ComposeView? = null
     private var overlayLifecycleOwner: OverlayLifecycleOwner? = null
+    private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var batteryMonitor: BatteryMonitor? = null
     private var audioMonitor: AudioMonitor? = null
     private var bluetoothMonitor: BluetoothMonitor? = null
-    private var overlayLayoutParams: WindowManager.LayoutParams? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -73,16 +73,22 @@ class DynamicIslandService : Service() {
             return
         }
 
+        // Never auto-show preview/demo activities when starting the overlay service
+        stackManager.clearDemoActivities()
+
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         batteryMonitor = BatteryMonitor(this, stackManager).also { it.start() }
         audioMonitor = AudioMonitor(this, stackManager, serviceScope).also { it.start() }
         bluetoothMonitor = BluetoothMonitor(this, stackManager).also { it.start() }
 
-        if (attachOverlay()) {
-            stackManager.setServiceRunning(true)
-        } else {
-            stackManager.setServiceRunning(false)
-            stopSelf()
+        if (stackManager.state.value.settings.blockNotificationPopups &&
+            HeadsUpBlocker.hasPolicyAccess(this)
+        ) {
+            HeadsUpBlocker.enable(this)
         }
+
+        stackManager.setServiceRunning(true)
+        observeOverlayState()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -90,7 +96,7 @@ class DynamicIslandService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!Settings.canDrawOverlays(this) || overlayRoot == null) {
+        if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -101,15 +107,72 @@ class DynamicIslandService : Service() {
         batteryMonitor?.stop()
         audioMonitor?.stop()
         bluetoothMonitor?.stop()
+        HeadsUpBlocker.disableAndRestore(this)
         detachOverlay()
         stackManager.setServiceRunning(false)
         serviceScope.cancel()
         super.onDestroy()
     }
 
-    private fun attachOverlay(): Boolean {
-        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        windowManager = wm
+    private fun observeOverlayState() {
+        serviceScope.launch {
+            var lastOffsetX: Int? = null
+            var lastOffsetY: Int? = null
+            var lastLanguage: AppLanguage? = stackManager.state.value.settings.language
+            var lastBlockPopups: Boolean? = stackManager.state.value.settings.blockNotificationPopups
+
+            stackManager.state.collect { uiState ->
+                val shouldShow = uiState.isVisible && Settings.canDrawOverlays(this@DynamicIslandService)
+                val offsetX = uiState.settings.offsetXPx
+                val offsetY = uiState.settings.offsetYPx
+
+                if (shouldShow) {
+                    if (overlayRoot == null) {
+                        attachOverlay(offsetX, offsetY)
+                        lastOffsetX = offsetX
+                        lastOffsetY = offsetY
+                    } else if (offsetX != lastOffsetX || offsetY != lastOffsetY) {
+                        lastOffsetX = offsetX
+                        lastOffsetY = offsetY
+                        val root = overlayRoot
+                        val params = overlayLayoutParams
+                        if (root != null && params != null) {
+                            params.x = offsetX
+                            params.y = offsetY
+                            try {
+                                windowManager?.updateViewLayout(root, params)
+                            } catch (ignored: IllegalArgumentException) {
+                                // Overlay already detached
+                            }
+                        }
+                    }
+                } else {
+                    // Fully remove the overlay window when idle so it is 100% invisible and non-touchable
+                    if (overlayRoot != null) {
+                        detachOverlay()
+                    }
+                }
+
+                if (uiState.settings.blockNotificationPopups != lastBlockPopups) {
+                    lastBlockPopups = uiState.settings.blockNotificationPopups
+                    if (uiState.settings.blockNotificationPopups) {
+                        HeadsUpBlocker.enable(this@DynamicIslandService)
+                    } else {
+                        HeadsUpBlocker.disableAndRestore(this@DynamicIslandService)
+                    }
+                }
+
+                if (uiState.settings.language != lastLanguage) {
+                    lastLanguage = uiState.settings.language
+                    refreshForegroundNotification(uiState.settings.language)
+                }
+            }
+        }
+    }
+
+    private fun attachOverlay(offsetX: Int, offsetY: Int): Boolean {
+        val wm = windowManager ?: return false
+        if (overlayRoot != null) return true
 
         val owner = OverlayLifecycleOwner().also { it.onCreateAndResume() }
         overlayLifecycleOwner = owner
@@ -151,7 +214,6 @@ class DynamicIslandService : Service() {
             }
         }
 
-        val initialState = stackManager.state.value
         val rootContainer = OutsideTouchFrameLayout(
             context = themedContext,
             onOutsideTouch = {
@@ -160,7 +222,6 @@ class DynamicIslandService : Service() {
                 }
             }
         ).apply {
-            visibility = if (initialState.isVisible) View.VISIBLE else View.GONE
             setViewTreeLifecycleOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
@@ -173,26 +234,20 @@ class DynamicIslandService : Service() {
             )
         }
 
-        val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-
         val layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            if (initialState.isVisible) {
-                baseFlags
-            } else {
-                baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-            },
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = initialState.settings.offsetXPx
-            y = initialState.settings.offsetYPx
+            x = offsetX
+            y = offsetY
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -204,65 +259,12 @@ class DynamicIslandService : Service() {
             overlayRoot = rootContainer
             overlayComposeView = composeView
             overlayLayoutParams = layoutParams
-            observeOverlayState(wm, rootContainer, layoutParams)
             true
         } catch (ignored: Exception) {
             composeView.disposeComposition()
             owner.onDestroy()
             overlayLifecycleOwner = null
             false
-        }
-    }
-
-    private fun observeOverlayState(
-        wm: WindowManager,
-        root: FrameLayout,
-        params: WindowManager.LayoutParams,
-    ) {
-        serviceScope.launch {
-            var lastVisible: Boolean? = null
-            var lastOffsetX: Int? = null
-            var lastOffsetY: Int? = null
-            var lastLanguage: AppLanguage? = stackManager.state.value.settings.language
-
-            stackManager.state.collect { uiState ->
-                val visible = uiState.isVisible
-                val offsetX = uiState.settings.offsetXPx
-                val offsetY = uiState.settings.offsetYPx
-                var layoutChanged = false
-
-                if (visible != lastVisible) {
-                    lastVisible = visible
-                    root.visibility = if (visible) View.VISIBLE else View.GONE
-                    params.flags = if (visible) {
-                        params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                    } else {
-                        params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                    }
-                    layoutChanged = true
-                }
-
-                if (offsetX != lastOffsetX || offsetY != lastOffsetY) {
-                    lastOffsetX = offsetX
-                    lastOffsetY = offsetY
-                    params.x = offsetX
-                    params.y = offsetY
-                    layoutChanged = true
-                }
-
-                if (layoutChanged) {
-                    try {
-                        wm.updateViewLayout(root, params)
-                    } catch (ignored: IllegalArgumentException) {
-                        // Overlay already detached
-                    }
-                }
-
-                if (uiState.settings.language != lastLanguage) {
-                    lastLanguage = uiState.settings.language
-                    refreshForegroundNotification(uiState.settings.language)
-                }
-            }
         }
     }
 

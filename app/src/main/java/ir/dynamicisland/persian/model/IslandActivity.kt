@@ -355,6 +355,7 @@ data class IslandSettings(
     val hideWhenIdle: Boolean = true,
     val autoHideSeconds: Int = 8,
     val glassMode: Boolean = false,
+    val blockNotificationPopups: Boolean = false,
     val offsetXPx: Int = 0,
     val offsetYPx: Int = 24,
     val compactWidthPx: Int = 560,
@@ -398,7 +399,7 @@ data class IslandSettings(
 }
 
 data class IslandUiState(
-    val activities: List<IslandActivity> = emptyList(),
+    val activities: List&lt;IslandActivity&gt; = emptyList(),
     val primaryActivityId: String? = null,
     val isExpanded: Boolean = false,
     val isMinimal: Boolean = false,

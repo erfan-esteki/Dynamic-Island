@@ -1,12 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Dynamic Island</string>
-    <string name="notification_listener_label">Dynamic Island Benachrichtigungsdienst</string>
-    <string name="service_channel_name">Dynamic Island Dienst</string>
-    <string name="service_channel_description">Hält das Dynamic Island Overlay für Live-Ereignisse bereit</string>
-    <string name="service_notification_title">Dynamic Island ist aktiv</string>
-    <string name="service_notification_text">Tippen für Einstellungen oder zum Beenden</string>
-    <string name="action_stop">Stoppen</string>
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;notification_listener_label&quot;&gt;Dynamic Island Benachrichtigungsdienst&lt;/string&gt;
+    &lt;string name=&quot;service_channel_name&quot;&gt;Dynamic Island Dienst&lt;/string&gt;
+    &lt;string name=&quot;service_channel_description&quot;&gt;Hält das Dynamic Island Overlay für Live-Ereignisse bereit&lt;/string&gt;
+    &lt;string name=&quot;service_notification_title&quot;&gt;Dynamic Island ist aktiv&lt;/string&gt;
+    &lt;string name=&quot;service_notification_text&quot;&gt;Tippen für Einstellungen oder zum Beenden&lt;/string&gt;
+    &lt;string name=&quot;action_stop&quot;&gt;Stoppen&lt;/string&gt;
+
+    <string name="title_settings">Island-Einstellungen</string>
+    <string name="btn_open_settings">Position, Größe &amp; Einstellungen</string>
+    <string name="cd_back">Zurück</string>
+    <string name="cd_language_selector">Sprache wählen</string>
+    <string name="status_service_running">Overlay aktiv • Im Leerlauf ausgeblendet</string>
+    <string name="status_service_stopped">Overlay gestoppt</string>
 
     <string name="main_subtitle">Live-Vorschau (Nach unten / Halten: Erweitern • Nach oben: Einklappen • Seitlich: Wechseln)</string>
     <string name="preview_idle_hint">Im Leerlauf komplett ausgeblendet — unten ein Demo-Ereignis starten</string>
@@ -21,6 +28,7 @@
     <string name="perm_overlay">Über anderen Apps einblenden (Erforderlich)</string>
     <string name="perm_notifications">Vordergrunddienst-Benachrichtigung</string>
     <string name="perm_notification_listener">Benachrichtigungszugriff (Musik, Anrufe)</string>
+    <string name="perm_dnd_policy">„Bitte nicht stören“-Zugriff (Popups blockieren)</string>
     <string name="perm_bluetooth">Bluetooth-Geräte in der Nähe (Optional)</string>
     <string name="perm_btn_configure">Einrichten</string>
     <string name="perm_btn_request">Anfordern</string>
@@ -29,6 +37,12 @@
 
     <string name="section_language">Sprache</string>
     <string name="language_subtitle">Wird sofort ohne Neustart angewendet</string>
+
+    <string name="section_popup_blocking">Benachrichtigungs-Popups</string>
+    <string name="label_block_popups">Benachrichtigungs-Popups blockieren</string>
+    <string name="label_block_popups_desc">Unterdrückt Heads-up-Banner über die „Bitte nicht stören“-Richtlinie, sodass nur die Island erscheint; stellt beim Ausschalten den vorherigen Zustand wieder her</string>
+    <string name="block_popups_permission_needed">Erteile den „Bitte nicht stören“-Zugriff, um Heads-up-Banner zu unterdrücken.</string>
+    <string name="block_popups_limitations">Android-Einschränkung: Normale Apps können System-Banner nicht direkt abfangen. Diese Option nutzt die visuelle DND-Unterdrückung (SUPPRESSED_EFFECT_PEEK) und erlaubt weiterhin Wecker, Medien und Anrufe. Benachrichtigungen erscheinen weiterhin in der Island und in der Leiste; manche OEM-Oberflächen oder Apps mit DND-Ausnahme zeigen Banner jedoch trotzdem an, und ein DND-Symbol kann in der Statusleiste erscheinen.</string>
 
     <string name="section_appearance">Darstellung &amp; Verhalten</string>
     <string name="label_expanded_card_mode">Ansicht erweiterter Karten</string>
@@ -49,7 +63,7 @@
     <string name="label_offset_y_px">Y-Versatz (px)</string>
     <string name="label_width_px">Kompakte Breite (px)</string>
     <string name="label_height_px">Kompakte Höhe (px)</string>
-    <string name="btn_reset_layout">Zurücksetzen</string>
+    <string name="btn_reset_layout">Auf Standard zurücksetzen</string>
     <string name="unit_px">px</string>
 
     <string name="section_live_demos">Live-Aktivitäten testen</string>
@@ -121,4 +135,4 @@
     <string name="act_payment_paid">Zahlung bestätigt</string>
     <string name="act_payment_failed">Zahlung abgelehnt</string>
     <string name="act_notification_badge">Info</string>
-</resources>
+&lt;/resources&gt;

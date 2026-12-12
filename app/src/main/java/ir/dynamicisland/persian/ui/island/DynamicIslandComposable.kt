@@ -13,6 +13,7 @@ package ir.dynamicisland.persian.ui.island
  */
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -120,11 +121,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ir.dynamicisland.persian.R
@@ -204,6 +207,8 @@ fun DynamicIslandView(
     if (!state.isVisible) return
 
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val isRtl = layoutDirection == LayoutDirection.Rtl
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -225,7 +230,7 @@ fun DynamicIslandView(
     var prevExpanded by remember { mutableStateOf(isExpanded) }
     var lastArrivalId by remember { mutableLongStateOf(state.arrivalEventId) }
 
-    val expandDrip = remember { Animatable(if (isExpanded) 0.24f else 0f) }
+    val expandDrip = remember { Animatable(0f) }
     val dripPhase = remember { Animatable(0f) }
 
     LaunchedEffect(isExpanded, state.arrivalEventId, state.settings.liquifyDripsEnabled) {
@@ -237,35 +242,29 @@ fun DynamicIslandView(
         if (justExpanded) {
             if (state.settings.liquifyDripsEnabled) {
                 launch {
-                    expandDrip.snapTo(maxOf(expandDrip.value, 0.92f))
+                    expandDrip.snapTo(maxOf(expandDrip.value, 0.65f))
                     expandDrip.animateTo(
-                        targetValue = 0.26f,
-                        animationSpec = spring(
-                            dampingRatio = 0.48f,
-                            stiffness = Spring.StiffnessLow,
+                        targetValue = 0f,
+                        animationSpec = tween(
+                            durationMillis = 360,
+                            easing = LinearOutSlowInEasing,
                         ),
                     )
                 }
                 launch {
                     dripPhase.animateTo(
-                        targetValue = dripPhase.value + (PI * 1.4f).toFloat(),
-                        animationSpec = tween(durationMillis = 620, easing = LinearOutSlowInEasing),
+                        targetValue = dripPhase.value + (PI * 1.2f).toFloat(),
+                        animationSpec = tween(durationMillis = 420, easing = LinearOutSlowInEasing),
                     )
                 }
             }
-        } else if (!isExpanded) {
+        } else if (!isExpanded || !state.settings.liquifyDripsEnabled) {
             launch {
                 expandDrip.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 180),
+                    animationSpec = tween(durationMillis = 160),
                 )
             }
-        } else if (state.settings.liquifyDripsEnabled && expandDrip.value < 0.20f) {
-            launch {
-                expandDrip.animateTo(0.26f, spring(stiffness = Spring.StiffnessLow))
-            }
-        } else if (!state.settings.liquifyDripsEnabled) {
-            launch { expandDrip.snapTo(0f) }
         }
 
         if (justExpanded || newArrival) {
@@ -323,7 +322,7 @@ fun DynamicIslandView(
         targetValue = when {
             isExpanded -> minOf(348.dp, maxAllowedWidth)
             isMinimal -> maxOf(configuredCompactH + 14.dp, 54.dp)
-            primary != null -> (configuredCompactW + (pullTension.progress * 26f).dp).coerceAtMost(maxAllowedWidth)
+            primary != null -> (configuredCompactW + (pullTension.progress * 22f).dp).coerceAtMost(maxAllowedWidth)
             else -> minOf(140.dp, configuredCompactW)
         },
         animationSpec = spring(
@@ -347,7 +346,7 @@ fun DynamicIslandView(
     )
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (isExpanded) 28.dp else (pillHeight / 2f).coerceAtMost(28.dp),
+        targetValue = if (isExpanded) 32.dp else (pillHeight / 2f).coerceAtMost(28.dp),
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "islandCornerRadius",
     )
@@ -378,7 +377,7 @@ fun DynamicIslandView(
 
     val clampedPresence = satellitePresence.coerceIn(0f, 1f)
     val satelliteDiameter = (configuredCompactH - 2.dp).coerceIn(32.dp, 46.dp)
-    val satelliteGap = 10.dp
+    val satelliteGap = 12.dp
     val satBaseRadiusPx = with(density) { (satelliteDiameter / 2f).toPx() }
     val stretchDrop = remember(clampedPresence, satVelocity, satBaseRadiusPx) {
         computeStretchDropParams(
@@ -390,7 +389,7 @@ fun DynamicIslandView(
 
     val activeDripAmount = if (state.settings.liquifyDripsEnabled) {
         when {
-            isExpanded -> (expandDrip.value * (1f - collapseGenie.value * 0.7f)).coerceIn(0f, 1f)
+            isExpanded -> (expandDrip.value * (1f - collapseGenie.value)).coerceIn(0f, 1f)
             else -> pullTension.dripAmount
         }
     } else {
@@ -400,8 +399,8 @@ fun DynamicIslandView(
 
     val extraSatWidth = (satelliteDiameter + satelliteGap) * clampedPresence
     val accentColor = Color(primary?.accentHex ?: 0xFF38BDF8L)
-    val surfaceWidth = pillWidth + extraSatWidth + 32.dp
-    val surfaceHeight = pillHeight + 48.dp
+    val surfaceWidth = pillWidth + extraSatWidth + 48.dp
+    val surfaceHeight = pillHeight + 56.dp
 
     val pullAndSwipeCompactModifier = Modifier.pointerInput(primary?.id, isMinimal, state.settings.hapticEnabled) {
         if (primary == null) return@pointerInput
@@ -482,11 +481,12 @@ fun DynamicIslandView(
             satelliteGap = satelliteGap,
             glowColor = accentColor,
             glowIntensity = state.settings.glowIntensity,
+            satelliteOnLeft = isRtl,
             satelliteStretchPx = stretchDrop.stretchPx,
             neckHandleBoost = stretchDrop.neckHandleBoost,
             dripAmount = activeDripAmount,
             dripPhase = activeDripPhase,
-            maxDripDrop = 14.dp,
+            maxDripDrop = 10.dp,
             glassMode = state.settings.glassMode,
             renderTier = renderTier,
             modifier = Modifier
@@ -505,7 +505,7 @@ fun DynamicIslandView(
 
             AnimatedContent(
                 targetState = Triple(isExpanded, isMinimal, primary?.id),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = { (fadeIn() togetherWith fadeOut()).using(SizeTransform(clip = false)) },
                 modifier = Modifier.align(Alignment.Center),
                 label = "islandModeContent",
             ) { (expanded, minimal, _) ->
@@ -565,6 +565,7 @@ fun DynamicIslandView(
                             .testTag(IslandTestTags.EXPANDED_CARD)
                             .width(pillWidth)
                             .height(pillHeight)
+                            .clip(RoundedCornerShape(cornerRadius))
                             .genieFunnelEffect(
                                 progress = collapseGenie.value,
                                 apertureX = 0.5f,
@@ -658,8 +659,8 @@ fun DynamicIslandView(
                                             .size(satelliteDiameter)
                                             .graphicsLayer {
                                                 alpha = clampedPresence
-                                                scaleX = clampedPresence * (1f + stretchDrop.stretchRatio * 0.28f)
-                                                scaleY = clampedPresence * (1f - stretchDrop.stretchRatio * 0.14f)
+                                                scaleX = clampedPresence * (1f + stretchDrop.stretchRatio * 0.24f)
+                                                scaleY = clampedPresence * (1f - stretchDrop.stretchRatio * 0.12f)
                                             }
                                             .clip(CircleShape)
                                             .then(mergeBlurModifier)
@@ -731,7 +732,7 @@ private fun CompactPillContent(
 ) {
     val language = LocalAppLanguage.current
     Column(
-        modifier = modifier.padding(horizontal = 12.dp),
+        modifier = modifier.padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -817,7 +818,7 @@ private fun CompactPillContent(
 @Composable
 private fun ExpandedIslandContainer(
     primary: IslandActivity,
-    allActivities: List<IslandActivity>,
+    allActivities: List&lt;IslandActivity&gt;,
     cardMode: ExpandedCardMode,
     glassMode: Boolean,
     hapticEnabled: Boolean,
@@ -877,7 +878,7 @@ private fun ExpandedIslandContainer(
     Column(
         modifier = modifier
             .then(collapseSwipeModifier)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
@@ -1052,7 +1053,7 @@ private fun ExpandedIslandContainer(
 @Composable
 private fun ExpandedActivityDeck(
     primary: IslandActivity,
-    allActivities: List<IslandActivity>,
+    allActivities: List&lt;IslandActivity&gt;,
     cardMode: ExpandedCardMode,
     glassMode: Boolean,
     hapticEnabled: Boolean,
@@ -1429,7 +1430,7 @@ private fun ActivityCardSurface(
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = surfaceColor,
         border = BorderStroke(
             width = if (isFocused) 1.dp else 0.75.dp,
@@ -1463,7 +1464,7 @@ private fun ActivityCardSurface(
                         ActivityVisualIcon(
                             activity = activity,
                             accentColor = accent,
-                            size = 26.dp,
+                            size = 28.dp,
                             preferAlbumArt = true,
                         )
                     }
@@ -1990,12 +1991,10 @@ private fun ActivityVisualIcon(
     preferAlbumArt: Boolean = false,
 ) {
     val hostContext = LocalHostContext.current ?: LocalContext.current
-    val resolvedBitmap = remember(activity.iconKey, activity.packageName, (activity as? IslandActivity.Audio)?.albumArtKey, preferAlbumArt) {
-        val primaryKey = if (preferAlbumArt && activity is IslandActivity.Audio && activity.albumArtKey != null) {
-            activity.albumArtKey
-        } else {
-            activity.iconKey
-        }
+    val albumArtKey = (activity as? IslandActivity.Audio)?.albumArtKey
+    val isAlbumArt = preferAlbumArt && !albumArtKey.isNullOrBlank()
+    val resolvedBitmap = remember(activity.iconKey, activity.packageName, albumArtKey, preferAlbumArt) {
+        val primaryKey = if (isAlbumArt) albumArtKey else activity.iconKey
         AppIconCache.resolveIcon(hostContext, primaryKey, activity.packageName)
     }
 
@@ -2003,10 +2002,10 @@ private fun ActivityVisualIcon(
         Image(
             bitmap = resolvedBitmap,
             contentDescription = activity.compactTitle,
-            contentScale = ContentScale.Crop,
+            contentScale = if (isAlbumArt) ContentScale.Crop else ContentScale.Fit,
             modifier = Modifier
                 .size(size)
-                .clip(RoundedCornerShape(6.dp)),
+                .clip(RoundedCornerShape(if (isAlbumArt) 8.dp else 6.dp)),
         )
     } else {
         Icon(

@@ -45,7 +45,7 @@ class BatteryMonitor(
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_BATTERY_CHANGED) {
-                emitFromIntent(intent, isInitialSticky = false)
+                emitFromIntent(intent, isInitialSticky = isInitialStickyBroadcast)
             }
         }
     }
@@ -108,6 +108,8 @@ class BatteryMonitor(
         }
         wasCharging = isCharging
 
+        if (isInitialSticky) return
+
         val autoHideMs = stackManager.state.value.settings.autoHideSeconds * 1_000L
 
         when {
@@ -126,7 +128,7 @@ class BatteryMonitor(
             unplugTransition -> {
                 stackManager.removeActivity(IslandActivity.Battery.ID)
             }
-            lowTransition && !isInitialSticky -> {
+            lowTransition -> {
                 warnedLowBattery = true
                 stackManager.upsertActivity(
                     IslandActivity.Battery(
@@ -139,9 +141,8 @@ class BatteryMonitor(
                     autoHideAfterMillis = autoHideMs,
                 )
             }
-            isCharging && !isInitialSticky &&
+            isCharging &&
                 stackManager.state.value.activities.any { it.id == IslandActivity.Battery.ID } -> {
-                // Live-update percentage while charging card is still visible
                 stackManager.upsertActivity(
                     IslandActivity.Battery(
                         levelPercent = percent,
@@ -189,6 +190,8 @@ class AudioMonitor(
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
+            // Ignore initial sticky RINGER_MODE_CHANGED broadcast on service start so island stays hidden while idle
+            if (isInitialStickyBroadcast) return
             emitCurrentState(promote = true, isEvent = true)
         }
     }
@@ -259,7 +262,6 @@ class AudioMonitor(
         } else {
             dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         }
-        // Optimistically toggle demo or active audio card state immediately
         val current = stackManager.state.value.activities
             .filterIsInstance<IslandActivity.Audio>()
             .firstOrNull()
@@ -382,7 +384,6 @@ class AudioMonitor(
         val autoHideMs = stackManager.state.value.settings.autoHideSeconds * 1_000L
 
         if (!isPlaying && !isEvent) {
-            // Music just stopped playing: keep briefly with auto-hide, never pin while idle
             if (wasPlaying && stackManager.state.value.activities.any { it.id == IslandActivity.Audio.ID }) {
                 stackManager.upsertActivity(
                     IslandActivity.Audio(

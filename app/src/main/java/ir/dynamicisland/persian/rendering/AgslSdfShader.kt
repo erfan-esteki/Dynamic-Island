@@ -2,13 +2,11 @@ package ir.dynamicisland.persian.rendering
 
 /*
  * Unified Android 13+ (API 33+) AGSL SDF shader combining:
- * - Rounded island pill/banner SDF
+ * - Smooth rounded island pill/banner SDF
  * - Velocity-stretched satellite drop capsule merged via smooth-min (smin)
- * - Liquified bottom-edge drips along the expanded banner / pull-down stretch
+ * - Subtle transient liquified bottom-edge drips during pull-down stretch
  * - Selectable translucent Glassmorphic surface with specular top sheen & rim
  * - Single-pass premultiplied analytic rim & outer glow
- * Single-shader metaball stretch-drop and liquify bottom-drip math adapted from the
- * MIT-licensed expo-scroll-metaball project by rit3zh (https://github.com/rit3zh/expo-scroll-metaball).
  */
 
 import android.graphics.RuntimeShader
@@ -36,8 +34,9 @@ object AgslSdfShader {
         uniform float4 uGlowColor;
 
         float sdRoundedBox(float2 p, float2 b, float r) {
-            float2 q = abs(p) - b + float2(r, r);
-            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+            float safeR = min(r, min(b.x, b.y));
+            float2 q = abs(p) - b + float2(safeR, safeR);
+            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - safeR;
         }
 
         float sdCapsule(float2 p, float2 a, float2 b, float r) {
@@ -64,33 +63,33 @@ object AgslSdfShader {
                 float2 toPill = uPillCenter - uSatCenter;
                 float distToPill = max(length(toPill), 0.001);
                 float2 dirToPill = toPill / distToPill;
-                float stretch = clamp(uSatStretchPx, 0.0, distToPill * 0.65);
+                float stretch = clamp(uSatStretchPx, 0.0, distToPill * 0.55);
                 float2 satTip = uSatCenter + dirToPill * stretch;
                 float dSat = sdCapsule(fragCoord, uSatCenter, satTip, uSatRadius);
-                float mergeK = max((uSmoothK + stretch * 0.55) * presence, 0.001);
+                float mergeK = max((uSmoothK + stretch * 0.45) * presence, 0.001);
                 d = smin(d, dSat, mergeK);
             }
 
-            // Liquify / drip bottom edge on expanded card and pull-down stretch
+            // Smooth organic bottom-edge drip during pull-down gesture only
             float da = clamp(uDripAmount, 0.0, 1.0);
-            if (da > 0.01 && uDripMaxPx > 0.5) {
+            if (da > 0.02 && uDripMaxPx > 0.5) {
                 float bottomY = uPillCenter.y + uPillHalfSize.y;
-                float dripK = max(uDripMaxPx * 0.90 * da, 1.0);
+                float dripK = max(uDripMaxPx * 1.10 * da, 1.5);
 
-                float x0 = uPillCenter.x - uPillHalfSize.x * 0.44;
-                float l0 = uDripMaxPx * da * (0.58 + 0.34 * sin(uDripPhase));
-                float r0 = max(uDripMaxPx * (0.42 + 0.16 * da) * (0.65 + 0.35 * da), 2.0);
-                float d0 = sdCapsule(fragCoord, float2(x0, bottomY - r0 * 0.45), float2(x0, bottomY + l0), r0);
+                float x0 = uPillCenter.x - uPillHalfSize.x * 0.36;
+                float l0 = uDripMaxPx * da * (0.48 + 0.24 * sin(uDripPhase));
+                float r0 = max(uDripMaxPx * 0.42 * da, 2.0);
+                float d0 = sdCapsule(fragCoord, float2(x0, bottomY - r0 * 0.6), float2(x0, bottomY + l0), r0);
 
                 float x1 = uPillCenter.x;
-                float l1 = uDripMaxPx * da * (0.78 + 0.22 * sin(uDripPhase + 1.9));
-                float r1 = max(uDripMaxPx * (0.48 + 0.18 * da) * (0.70 + 0.30 * da), 2.0);
-                float d1 = sdCapsule(fragCoord, float2(x1, bottomY - r1 * 0.45), float2(x1, bottomY + l1), r1);
+                float l1 = uDripMaxPx * da * (0.68 + 0.20 * sin(uDripPhase + 1.9));
+                float r1 = max(uDripMaxPx * 0.48 * da, 2.0);
+                float d1 = sdCapsule(fragCoord, float2(x1, bottomY - r1 * 0.6), float2(x1, bottomY + l1), r1);
 
-                float x2 = uPillCenter.x + uPillHalfSize.x * 0.44;
-                float l2 = uDripMaxPx * da * (0.54 + 0.32 * sin(uDripPhase + 3.7));
-                float r2 = max(uDripMaxPx * (0.40 + 0.16 * da) * (0.65 + 0.35 * da), 2.0);
-                float d2 = sdCapsule(fragCoord, float2(x2, bottomY - r2 * 0.45), float2(x2, bottomY + l2), r2);
+                float x2 = uPillCenter.x + uPillHalfSize.x * 0.36;
+                float l2 = uDripMaxPx * da * (0.44 + 0.24 * sin(uDripPhase + 3.7));
+                float r2 = max(uDripMaxPx * 0.40 * da, 2.0);
+                float d2 = sdCapsule(fragCoord, float2(x2, bottomY - r2 * 0.6), float2(x2, bottomY + l2), r2);
 
                 d = smin(d, d0, dripK);
                 d = smin(d, d1, dripK);
@@ -104,13 +103,12 @@ object AgslSdfShader {
             float glow = clamp(uGlowIntensity, 0.0, 1.0) * uGlowColor.a;
             float glass = clamp(uGlassMode, 0.0, 1.0);
             float rimFactor = exp(-abs(d) * 0.45) * 0.55 * glow;
-            float outerHalo = exp(-max(d, 0.0) * 0.16) * 0.50 * glow;
+            float outerHalo = exp(-max(d, 0.0) * 0.18) * 0.45 * glow;
 
             float3 interiorRgb = mix(uFillColor.rgb, uGlowColor.rgb, clamp(rimFactor, 0.0, 1.0));
             float bodyAlpha = shapeMask * mix(1.0, clamp(uFillColor.a, 0.36, 0.78), glass);
 
             if (glass > 0.01) {
-                // Vertical frosted glass sheen & crisp specular highlight along top edge
                 float yFrac = clamp((fragCoord.y - (uPillCenter.y - uPillHalfSize.y)) / max(uPillHalfSize.y * 2.0, 1.0), 0.0, 1.0);
                 float topSheen = pow(1.0 - yFrac, 2.2) * 0.24 * glass;
                 float specularEdge = exp(-abs(d) * 0.85) * (0.52 - 0.28 * yFrac) * glass;

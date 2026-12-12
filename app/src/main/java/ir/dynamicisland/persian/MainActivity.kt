@@ -11,9 +11,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,23 +37,29 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Timer
@@ -61,15 +70,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +92,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,8 +124,15 @@ import ir.dynamicisland.persian.ui.theme.DynamicIslandTheme
 import ir.dynamicisland.persian.ui.theme.LocalHostContext
 import ir.dynamicisland.persian.util.AppIconCache
 import ir.dynamicisland.persian.util.AppLanguage
+import ir.dynamicisland.persian.util.HeadsUpBlocker
 import ir.dynamicisland.persian.util.PersianFormatters
+import java.util.Locale
 import kotlin.math.roundToInt
+
+private enum class AppScreen {
+    MAIN,
+    SETTINGS,
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -139,36 +159,50 @@ class MainActivity : ComponentActivity() {
         setContent {
             val manager = ActivityStackRegistry.manager
             val uiState by manager.state.collectAsState()
+            var currentScreen by rememberSaveable { mutableStateOf(AppScreen.MAIN) }
+
+            BackHandler(enabled = currentScreen == AppScreen.SETTINGS) {
+                currentScreen = AppScreen.MAIN
+            }
 
             DynamicIslandTheme(language = uiState.settings.language) {
-                MainScreen(
-                    notificationGranted = notificationPermissionGranted,
-                    bluetoothGranted = bluetoothPermissionGranted,
-                    onRefreshPermissions = {
-                        notificationPermissionGranted = hasPostNotificationsPermission(this)
-                        bluetoothPermissionGranted = hasBluetoothConnectPermission(this)
-                    },
-                    onRequestNotificationPermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
-                    onRequestBluetoothPermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            requestBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
-                        }
-                    },
-                    onOpenOverlaySettings = { openOverlayPermissionSettings() },
-                    onOpenNotificationListenerSettings = { openNotificationListenerSettings() },
-                    onStartService = {
-                        if (Settings.canDrawOverlays(this)) {
-                            DynamicIslandService.start(this)
-                        } else {
-                            openOverlayPermissionSettings()
-                        }
-                    },
-                    onStopService = { DynamicIslandService.stop(this) },
-                )
+                when (currentScreen) {
+                    AppScreen.MAIN -> MainScreen(
+                        notificationGranted = notificationPermissionGranted,
+                        bluetoothGranted = bluetoothPermissionGranted,
+                        onRefreshPermissions = {
+                            notificationPermissionGranted = hasPostNotificationsPermission(this)
+                            bluetoothPermissionGranted = hasBluetoothConnectPermission(this)
+                        },
+                        onRequestNotificationPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                        onRequestBluetoothPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                requestBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            }
+                        },
+                        onOpenOverlaySettings = { openOverlayPermissionSettings() },
+                        onOpenNotificationListenerSettings = { openNotificationListenerSettings() },
+                        onOpenDndPolicyAccessSettings = { openDndPolicyAccessSettings() },
+                        onOpenSettingsScreen = { currentScreen = AppScreen.SETTINGS },
+                        onStartService = {
+                            if (Settings.canDrawOverlays(this)) {
+                                DynamicIslandService.start(this)
+                            } else {
+                                openOverlayPermissionSettings()
+                            }
+                        },
+                        onStopService = { DynamicIslandService.stop(this) },
+                    )
+
+                    AppScreen.SETTINGS -> SettingsScreen(
+                        onBack = { currentScreen = AppScreen.MAIN },
+                        onOpenDndPolicyAccessSettings = { openDndPolicyAccessSettings() },
+                    )
+                }
             }
         }
     }
@@ -183,6 +217,10 @@ class MainActivity : ComponentActivity() {
 
     private fun openNotificationListenerSettings() {
         startActivitySafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    private fun openDndPolicyAccessSettings() {
+        startActivitySafely(HeadsUpBlocker.createPolicyAccessIntent())
     }
 
     private fun startActivitySafely(primary: Intent) {
@@ -208,6 +246,8 @@ private fun MainScreen(
     onRequestBluetoothPermission: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     onOpenNotificationListenerSettings: () -> Unit,
+    onOpenDndPolicyAccessSettings: () -> Unit,
+    onOpenSettingsScreen: () -> Unit,
     onStartService: () -> Unit,
     onStopService: () -> Unit,
 ) {
@@ -220,6 +260,7 @@ private fun MainScreen(
 
     var canDrawOverlay by remember { mutableStateOf(Settings.canDrawOverlays(hostContext)) }
     var listenerEnabled by remember { mutableStateOf(isNotificationListenerEnabled(hostContext)) }
+    var dndPolicyGranted by remember { mutableStateOf(HeadsUpBlocker.hasPolicyAccess(hostContext)) }
     var demoCounter by remember { mutableIntStateOf(1) }
 
     DisposableEffect(lifecycleOwner) {
@@ -227,6 +268,7 @@ private fun MainScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 canDrawOverlay = Settings.canDrawOverlays(hostContext)
                 listenerEnabled = isNotificationListenerEnabled(hostContext)
+                dndPolicyGranted = HeadsUpBlocker.hasPolicyAccess(hostContext)
                 onRefreshPermissions()
             }
         }
@@ -246,11 +288,56 @@ private fun MainScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = "${stringResource(R.string.app_name)} v1.1.0",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            // Top bar: App title + service status on start; compact language switcher + Settings icon on top-right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = "${stringResource(R.string.app_name)} v1.2.0",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = if (uiState.isServiceRunning) {
+                            stringResource(R.string.status_service_running)
+                        } else {
+                            stringResource(R.string.status_service_stopped)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (uiState.isServiceRunning) {
+                            Color(0xFF22C55E)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CompactLanguageSelector(
+                        currentLanguage = language,
+                        onSelectLanguage = { lang ->
+                            manager.updateSettings { it.copy(language = lang) }
+                        },
+                    )
+
+                    FilledTonalIconButton(
+                        onClick = onOpenSettingsScreen,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.title_settings),
+                        )
+                    }
+                }
+            }
+
             Text(
                 text = stringResource(R.string.main_subtitle),
                 style = MaterialTheme.typography.bodySmall,
@@ -266,7 +353,7 @@ private fun MainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 22.dp, horizontal = 12.dp),
+                        .padding(vertical = 18.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (uiState.isVisible) {
@@ -340,6 +427,19 @@ private fun MainScreen(
                 }
             }
 
+            // Button to open dedicated Settings screen (Position/Size, Popup Blocking, Appearance)
+            OutlinedButton(
+                onClick = onOpenSettingsScreen,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Icon(Icons.Rounded.Tune, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.btn_open_settings))
+            }
+
             // Rendering Engine Tier Status
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -366,53 +466,6 @@ private fun MainScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                }
-            }
-
-            // Language Picker (English default + FA RTL, RU, ES, DE)
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Language,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.section_language),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(R.string.language_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        AppLanguage.entries.forEach { lang ->
-                            FilterChip(
-                                selected = language == lang,
-                                onClick = {
-                                    manager.updateSettings { it.copy(language = lang) }
-                                },
-                                label = { Text(lang.nativeName) },
-                            )
-                        }
                     }
                 }
             }
@@ -455,6 +508,13 @@ private fun MainScreen(
                         onClick = onOpenNotificationListenerSettings,
                     )
 
+                    PermissionRow(
+                        title = stringResource(R.string.perm_dnd_policy),
+                        granted = dndPolicyGranted,
+                        buttonLabel = stringResource(R.string.perm_btn_enable),
+                        onClick = onOpenDndPolicyAccessSettings,
+                    )
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         PermissionRow(
                             title = stringResource(R.string.perm_bluetooth),
@@ -466,251 +526,7 @@ private fun MainScreen(
                 }
             }
 
-            // Appearance & Behavior (Glass Mode, Idle Hide, Auto-Hide, Card Mode, Drips, Haptics, Glow)
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.BlurOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.section_appearance),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-
-                    // Glass Mode toggle
-                    SettingSwitchRow(
-                        title = stringResource(R.string.label_glass_mode),
-                        subtitle = stringResource(R.string.label_glass_mode_desc),
-                        checked = uiState.settings.glassMode,
-                        onCheckedChange = { enabled ->
-                            manager.updateSettings { it.copy(glassMode = enabled) }
-                        },
-                    )
-
-                    // Hide completely when idle toggle
-                    SettingSwitchRow(
-                        title = stringResource(R.string.label_hide_when_idle),
-                        subtitle = stringResource(R.string.label_hide_when_idle_desc),
-                        checked = uiState.settings.hideWhenIdle,
-                        onCheckedChange = { enabled ->
-                            manager.updateSettings { it.copy(hideWhenIdle = enabled) }
-                        },
-                    )
-
-                    // Auto-hide timeout slider
-                    Column {
-                        Text(
-                            text = stringResource(
-                                R.string.label_auto_hide_delay,
-                                PersianFormatters.formatDigits(uiState.settings.autoHideSeconds.toString(), language)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Slider(
-                            value = uiState.settings.autoHideSeconds.toFloat(),
-                            onValueChange = { value ->
-                                manager.updateSettings { it.copy(autoHideSeconds = value.roundToInt()) }
-                            },
-                            valueRange = IslandSettings.MIN_AUTO_HIDE_SEC.toFloat()..IslandSettings.MAX_AUTO_HIDE_SEC.toFloat(),
-                        )
-                    }
-
-                    // Stack vs Carousel
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.label_expanded_card_mode),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            val isStack = uiState.settings.expandedCardMode == ExpandedCardMode.STACK
-                            if (isStack) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.STACK) }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(Icons.Rounded.Layers, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.card_mode_stack))
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.CAROUSEL) }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(Icons.Rounded.ViewCarousel, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.card_mode_carousel))
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = {
-                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.STACK) }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(Icons.Rounded.Layers, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.card_mode_stack))
-                                }
-                                FilledTonalButton(
-                                    onClick = {
-                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.CAROUSEL) }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(Icons.Rounded.ViewCarousel, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.card_mode_carousel))
-                                }
-                            }
-                        }
-                    }
-
-                    SettingSwitchRow(
-                        title = stringResource(R.string.label_liquify_drips),
-                        subtitle = null,
-                        checked = uiState.settings.liquifyDripsEnabled,
-                        onCheckedChange = { enabled ->
-                            manager.updateSettings { it.copy(liquifyDripsEnabled = enabled) }
-                        },
-                    )
-
-                    SettingSwitchRow(
-                        title = stringResource(R.string.label_haptic_feedback),
-                        subtitle = null,
-                        checked = uiState.settings.hapticEnabled,
-                        onCheckedChange = { enabled ->
-                            manager.updateSettings { it.copy(hapticEnabled = enabled) }
-                        },
-                    )
-
-                    Column {
-                        val glowPercent = (uiState.settings.glowIntensity * 100f).roundToInt()
-                        Text(
-                            text = stringResource(
-                                R.string.label_glow_intensity,
-                                PersianFormatters.formatPercent(glowPercent, language)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Slider(
-                            value = uiState.settings.glowIntensity,
-                            onValueChange = { value ->
-                                manager.updateSettings { it.copy(glowIntensity = value) }
-                            },
-                            valueRange = 0f..1f,
-                        )
-                    }
-                }
-            }
-
-            // Pixel-Precise Position & Size (1px steps, sliders + numeric input, live overlay sync)
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.section_pixel_layout),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = stringResource(R.string.pixel_layout_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-
-                    PixelStepperControl(
-                        label = stringResource(R.string.label_offset_x_px),
-                        valuePx = uiState.settings.offsetXPx,
-                        range = IslandSettings.MIN_OFFSET_X_PX..IslandSettings.MAX_OFFSET_X_PX,
-                        onValueChange = { px ->
-                            manager.updateSettings { it.copy(offsetXPx = px) }
-                        },
-                    )
-
-                    PixelStepperControl(
-                        label = stringResource(R.string.label_offset_y_px),
-                        valuePx = uiState.settings.offsetYPx,
-                        range = IslandSettings.MIN_OFFSET_Y_PX..IslandSettings.MAX_OFFSET_Y_PX,
-                        onValueChange = { px ->
-                            manager.updateSettings { it.copy(offsetYPx = px) }
-                        },
-                    )
-
-                    PixelStepperControl(
-                        label = stringResource(R.string.label_width_px),
-                        valuePx = uiState.settings.compactWidthPx,
-                        range = IslandSettings.MIN_WIDTH_PX..IslandSettings.MAX_WIDTH_PX,
-                        onValueChange = { px ->
-                            manager.updateSettings { it.copy(compactWidthPx = px) }
-                        },
-                    )
-
-                    PixelStepperControl(
-                        label = stringResource(R.string.label_height_px),
-                        valuePx = uiState.settings.compactHeightPx,
-                        range = IslandSettings.MIN_HEIGHT_PX..IslandSettings.MAX_HEIGHT_PX,
-                        onValueChange = { px ->
-                            manager.updateSettings { it.copy(compactHeightPx = px) }
-                        },
-                    )
-
-                    OutlinedButton(
-                        onClick = { ActivityStackRegistry.resetPixelLayout(hostContext) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.btn_reset_layout))
-                    }
-                }
-            }
-
-            // Live Activity Demos (all Apple Dynamic Island & Arusaky features)
+            // Test Live Activities (explicit demo buttons only; never auto-shown on start)
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -895,7 +711,7 @@ private fun MainScreen(
                                         id = "demo_notif_$index",
                                         appName = hostContext.getString(R.string.app_name),
                                         title = "Message #$index",
-                                        body = "Dynamic Island v1.1.0 is ready.",
+                                        body = "Dynamic Island v1.2.0 is ready.",
                                         packageName = selfPkg,
                                         iconKey = AppIconCache.appKey(selfPkg),
                                     ),
@@ -915,6 +731,448 @@ private fun MainScreen(
                         Text(stringResource(R.string.demo_clear_all))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenDndPolicyAccessSettings: () -> Unit,
+) {
+    val hostContext = LocalHostContext.current ?: LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val manager = ActivityStackRegistry.manager
+    val uiState by manager.state.collectAsState()
+    val language = uiState.settings.language
+
+    var dndPolicyGranted by remember { mutableStateOf(HeadsUpBlocker.hasPolicyAccess(hostContext)) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                dndPolicyGranted = HeadsUpBlocker.hasPolicyAccess(hostContext)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Top bar with Back button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.title_settings),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+
+            // Card 1: Pixel-Precise Position & Size + Reset to Default
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.section_pixel_layout),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.pixel_layout_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    PixelStepperControl(
+                        label = stringResource(R.string.label_offset_x_px),
+                        valuePx = uiState.settings.offsetXPx,
+                        range = IslandSettings.MIN_OFFSET_X_PX..IslandSettings.MAX_OFFSET_X_PX,
+                        onValueChange = { px ->
+                            manager.updateSettings { it.copy(offsetXPx = px) }
+                        },
+                    )
+
+                    PixelStepperControl(
+                        label = stringResource(R.string.label_offset_y_px),
+                        valuePx = uiState.settings.offsetYPx,
+                        range = IslandSettings.MIN_OFFSET_Y_PX..IslandSettings.MAX_OFFSET_Y_PX,
+                        onValueChange = { px ->
+                            manager.updateSettings { it.copy(offsetYPx = px) }
+                        },
+                    )
+
+                    PixelStepperControl(
+                        label = stringResource(R.string.label_width_px),
+                        valuePx = uiState.settings.compactWidthPx,
+                        range = IslandSettings.MIN_WIDTH_PX..IslandSettings.MAX_WIDTH_PX,
+                        onValueChange = { px ->
+                            manager.updateSettings { it.copy(compactWidthPx = px) }
+                        },
+                    )
+
+                    PixelStepperControl(
+                        label = stringResource(R.string.label_height_px),
+                        valuePx = uiState.settings.compactHeightPx,
+                        range = IslandSettings.MIN_HEIGHT_PX..IslandSettings.MAX_HEIGHT_PX,
+                        onValueChange = { px ->
+                            manager.updateSettings { it.copy(compactHeightPx = px) }
+                        },
+                    )
+
+                    OutlinedButton(
+                        onClick = { ActivityStackRegistry.resetPixelLayout(hostContext) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.RestartAlt, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_reset_layout))
+                    }
+                }
+            }
+
+            // Card 2: Notification Popups (Heads-Up Blocker via DND Policy Access)
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.section_popup_blocking),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.label_block_popups),
+                        subtitle = stringResource(R.string.label_block_popups_desc),
+                        checked = uiState.settings.blockNotificationPopups && dndPolicyGranted,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                if (!HeadsUpBlocker.hasPolicyAccess(hostContext)) {
+                                    onOpenDndPolicyAccessSettings()
+                                } else {
+                                    manager.updateSettings { it.copy(blockNotificationPopups = true) }
+                                    HeadsUpBlocker.enable(hostContext)
+                                }
+                            } else {
+                                manager.updateSettings { it.copy(blockNotificationPopups = false) }
+                                HeadsUpBlocker.disableAndRestore(hostContext)
+                            }
+                        },
+                    )
+
+                    if (!dndPolicyGranted) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.block_popups_permission_needed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFF59E0B),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            OutlinedButton(onClick = onOpenDndPolicyAccessSettings) {
+                                Text(stringResource(R.string.perm_btn_enable))
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.block_popups_limitations),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Card 3: Appearance & Behavior
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.BlurOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.section_appearance),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.label_glass_mode),
+                        subtitle = stringResource(R.string.label_glass_mode_desc),
+                        checked = uiState.settings.glassMode,
+                        onCheckedChange = { enabled ->
+                            manager.updateSettings { it.copy(glassMode = enabled) }
+                        },
+                    )
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.label_hide_when_idle),
+                        subtitle = stringResource(R.string.label_hide_when_idle_desc),
+                        checked = uiState.settings.hideWhenIdle,
+                        onCheckedChange = { enabled ->
+                            manager.updateSettings { it.copy(hideWhenIdle = enabled) }
+                        },
+                    )
+
+                    Column {
+                        Text(
+                            text = stringResource(
+                                R.string.label_auto_hide_delay,
+                                PersianFormatters.formatDigits(uiState.settings.autoHideSeconds.toString(), language)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = uiState.settings.autoHideSeconds.toFloat(),
+                            onValueChange = { value ->
+                                manager.updateSettings { it.copy(autoHideSeconds = value.roundToInt()) }
+                            },
+                            valueRange = IslandSettings.MIN_AUTO_HIDE_SEC.toFloat()..IslandSettings.MAX_AUTO_HIDE_SEC.toFloat(),
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.label_expanded_card_mode),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val isStack = uiState.settings.expandedCardMode == ExpandedCardMode.STACK
+                            if (isStack) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.STACK) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(Icons.Rounded.Layers, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.card_mode_stack))
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.CAROUSEL) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(Icons.Rounded.ViewCarousel, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.card_mode_carousel))
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = {
+                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.STACK) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(Icons.Rounded.Layers, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.card_mode_stack))
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        manager.updateSettings { it.copy(expandedCardMode = ExpandedCardMode.CAROUSEL) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(Icons.Rounded.ViewCarousel, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.card_mode_carousel))
+                                }
+                            }
+                        }
+                    }
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.label_liquify_drips),
+                        subtitle = null,
+                        checked = uiState.settings.liquifyDripsEnabled,
+                        onCheckedChange = { enabled ->
+                            manager.updateSettings { it.copy(liquifyDripsEnabled = enabled) }
+                        },
+                    )
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.label_haptic_feedback),
+                        subtitle = null,
+                        checked = uiState.settings.hapticEnabled,
+                        onCheckedChange = { enabled ->
+                            manager.updateSettings { it.copy(hapticEnabled = enabled) }
+                        },
+                    )
+
+                    Column {
+                        val glowPercent = (uiState.settings.glowIntensity * 100f).roundToInt()
+                        Text(
+                            text = stringResource(
+                                R.string.label_glow_intensity,
+                                PersianFormatters.formatPercent(glowPercent, language)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = uiState.settings.glowIntensity,
+                            onValueChange = { value ->
+                                manager.updateSettings { it.copy(glowIntensity = value) }
+                            },
+                            valueRange = 0f..1f,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactLanguageSelector(
+    currentLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+            modifier = Modifier.clickable { expanded = true },
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Language,
+                    contentDescription = stringResource(R.string.cd_language_selector),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = currentLanguage.tag.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            AppLanguage.entries.forEach { lang ->
+                DropdownMenuItem(
+                    text = { Text(lang.nativeName) },
+                    trailingIcon = if (lang == currentLanguage) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectLanguage(lang)
+                    },
+                )
             }
         }
     }

@@ -1,12 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">جزیره پویا</string>
-    <string name="notification_listener_label">شنونده اعلان جزیره پویا</string>
-    <string name="service_channel_name">سرویس جزیره پویا</string>
-    <string name="service_channel_description">آماده نگه داشتن جزیره پویا برای نمایش هنگام رویدادهای زنده</string>
-    <string name="service_notification_title">جزیره پویا فعال است</string>
-    <string name="service_notification_text">برای تنظیمات یا توقف سرویس لمس کنید</string>
-    <string name="action_stop">توقف</string>
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;جزیره پویا&lt;/string&gt;
+    &lt;string name=&quot;notification_listener_label&quot;&gt;شنونده اعلان جزیره پویا&lt;/string&gt;
+    &lt;string name=&quot;service_channel_name&quot;&gt;سرویس جزیره پویا&lt;/string&gt;
+    &lt;string name=&quot;service_channel_description&quot;&gt;آماده نگه داشتن جزیره پویا برای نمایش هنگام رویدادهای زنده&lt;/string&gt;
+    &lt;string name=&quot;service_notification_title&quot;&gt;جزیره پویا فعال است&lt;/string&gt;
+    &lt;string name=&quot;service_notification_text&quot;&gt;برای تنظیمات یا توقف سرویس لمس کنید&lt;/string&gt;
+    &lt;string name=&quot;action_stop&quot;&gt;توقف&lt;/string&gt;
+
+    <string name="title_settings">تنظیمات جزیره</string>
+    <string name="btn_open_settings">موقعیت، اندازه و تنظیمات</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_language_selector">انتخاب زبان</string>
+    <string name="status_service_running">پوشش فعال است • در حالت بیکار مخفی</string>
+    <string name="status_service_stopped">پوشش متوقف است</string>
 
     <string name="main_subtitle">پیش‌نمایش زنده (کشیدن به پایین یا نگه‌داشتن: بازشدن • کشیدن به بالا: جمع‌شدن/حذف • کشیدن افقی: جابه‌جایی)</string>
     <string name="preview_idle_hint">جزیره در حالت بیکار کاملاً مخفی است — یکی از رویدادهای آزمایشی زیر را بزنید</string>
@@ -21,6 +28,7 @@
     <string name="perm_overlay">نمایش روی سایر برنامه‌ها (الزامی)</string>
     <string name="perm_notifications">اعلان سرویس پس‌زمینه</string>
     <string name="perm_notification_listener">دسترسی به اعلان‌ها (موسیقی، تماس، هشدارها)</string>
+    <string name="perm_dnd_policy">دسترسی مزاحم نشوید (مسدودسازی پاپ‌آپ‌ها)</string>
     <string name="perm_bluetooth">دستگاه‌های بلوتوث نزدیک (اختیاری)</string>
     <string name="perm_btn_configure">تنظیم</string>
     <string name="perm_btn_request">درخواست</string>
@@ -29,6 +37,12 @@
 
     <string name="section_language">زبان برنامه</string>
     <string name="language_subtitle">اعمال فوری بدون نیاز به راه‌اندازی مجدد</string>
+
+    <string name="section_popup_blocking">پاپ‌آپ‌های اعلان</string>
+    <string name="label_block_popups">مسدودسازی پاپ‌آپ اعلان‌ها</string>
+    <string name="label_block_popups_desc">بنرهای بالای صفحه (Heads-up) را از طریق سیاست مزاحم نشوید پنهان می‌کند تا فقط جزیره نمایش داده شود؛ هنگام خاموش کردن، وضعیت قبلی بازگردانده می‌شود</string>
+    <string name="block_popups_permission_needed">برای جلوگیری از نمایش بنرهای اعلان، مجوز دسترسی به «مزاحم نشوید» را فعال کنید.</string>
+    <string name="block_popups_limitations">محدودیت اندروید: برنامه‌های عادی نمی‌توانند مستقیماً بنرهای سیستم را مسدود کنند. این قابلیت از سرکوب بصری حالت مزاحم نشوید (SUPPRESSED_EFFECT_PEEK) استفاده می‌کند در حالی که آلارم، رسانه و تماس‌ها مجاز می‌مانند. اعلان‌ها همچنان به جزیره می‌رسند و در کشوی اعلان باقی می‌مانند، اما در برخی رابط‌های کاربری یا برنامه‌های دارای مجوز دور زدن DND ممکن است بنر همچنان نمایش داده شود و آیکون DND در نوار وضعیت دیده شود.</string>
 
     <string name="section_appearance">ظاهر و رفتار</string>
     <string name="label_expanded_card_mode">نمای کارت‌های بازشده</string>
@@ -49,7 +63,7 @@
     <string name="label_offset_y_px">فاصله عمودی Y (پیکسل)</string>
     <string name="label_width_px">عرض حالت فشرده (پیکسل)</string>
     <string name="label_height_px">ارتفاع حالت فشرده (پیکسل)</string>
-    <string name="btn_reset_layout">بازنشانی پیش‌فرض</string>
+    <string name="btn_reset_layout">بازنشانی به پیش‌فرض</string>
     <string name="unit_px">px</string>
 
     <string name="section_live_demos">آزمایش فعالیت‌های زنده</string>
@@ -121,4 +135,4 @@
     <string name="act_payment_paid">پرداخت موفق</string>
     <string name="act_payment_failed">پرداخت ناموفق</string>
     <string name="act_notification_badge">اعلان</string>
-</resources>
+&lt;/resources&gt;

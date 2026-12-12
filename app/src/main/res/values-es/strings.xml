@@ -1,12 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Dynamic Island</string>
-    <string name="notification_listener_label">Escucha de notificaciones de Dynamic Island</string>
-    <string name="service_channel_name">Servicio Dynamic Island</string>
-    <string name="service_channel_description">Mantiene Dynamic Island lista para aparecer con eventos en vivo</string>
-    <string name="service_notification_title">Dynamic Island está activa</string>
-    <string name="service_notification_text">Toca para abrir ajustes o detener la superposición</string>
-    <string name="action_stop">Detener</string>
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;notification_listener_label&quot;&gt;Escucha de notificaciones de Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;service_channel_name&quot;&gt;Servicio Dynamic Island&lt;/string&gt;
+    &lt;string name=&quot;service_channel_description&quot;&gt;Mantiene Dynamic Island lista para aparecer con eventos en vivo&lt;/string&gt;
+    &lt;string name=&quot;service_notification_title&quot;&gt;Dynamic Island está activa&lt;/string&gt;
+    &lt;string name=&quot;service_notification_text&quot;&gt;Toca para abrir ajustes o detener la superposición&lt;/string&gt;
+    &lt;string name=&quot;action_stop&quot;&gt;Detener&lt;/string&gt;
+
+    <string name="title_settings">Ajustes de la isla</string>
+    <string name="btn_open_settings">Posición, tamaño y ajustes</string>
+    <string name="cd_back">Atrás</string>
+    <string name="cd_language_selector">Seleccionar idioma</string>
+    <string name="status_service_running">Superposición activa • Oculta en reposo</string>
+    <string name="status_service_stopped">Superposición detenida</string>
 
     <string name="main_subtitle">Vista previa (Deslizar abajo / Mantener: Expandir • Arriba: Contraer • Lados: Cambiar)</string>
     <string name="preview_idle_hint">La isla se oculta en reposo — prueba un evento abajo</string>
@@ -21,6 +28,7 @@
     <string name="perm_overlay">Mostrar sobre otras apps (Obligatorio)</string>
     <string name="perm_notifications">Notificación del servicio en segundo plano</string>
     <string name="perm_notification_listener">Acceso a notificaciones (Música, Llamadas)</string>
+    <string name="perm_dnd_policy">Acceso a No molestar (Bloquear banners)</string>
     <string name="perm_bluetooth">Dispositivos Bluetooth cercanos (Opcional)</string>
     <string name="perm_btn_configure">Configurar</string>
     <string name="perm_btn_request">Solicitar</string>
@@ -29,6 +37,12 @@
 
     <string name="section_language">Idioma</string>
     <string name="language_subtitle">Se aplica al instante sin reiniciar</string>
+
+    <string name="section_popup_blocking">Notificaciones emergentes</string>
+    <string name="label_block_popups">Bloquear notificaciones emergentes</string>
+    <string name="label_block_popups_desc">Suprime los banners emergentes mediante la política de No molestar para mostrar solo la isla; restaura tu estado anterior al desactivarlo</string>
+    <string name="block_popups_permission_needed">Concede acceso a No molestar para suprimir los banners emergentes.</string>
+    <string name="block_popups_limitations">Limitación de Android: las apps estándar no pueden interceptar directamente los banners del sistema. Esto usa la supresión visual de No molestar (SUPPRESSED_EFFECT_PEEK) permitiendo alarmas, multimedia y llamadas. Las notificaciones siguen llegando a la isla y a la barra, aunque algunas capas OEM o apps con excepción de No molestar pueden mostrar banners y puede aparecer el icono de No molestar.</string>
 
     <string name="section_appearance">Apariencia y comportamiento</string>
     <string name="label_expanded_card_mode">Estilo de tarjetas expandidas</string>
@@ -49,7 +63,7 @@
     <string name="label_offset_y_px">Desplazamiento Y (px)</string>
     <string name="label_width_px">Ancho compacto (px)</string>
     <string name="label_height_px">Alto compacto (px)</string>
-    <string name="btn_reset_layout">Restablecer</string>
+    <string name="btn_reset_layout">Restablecer valores</string>
     <string name="unit_px">px</string>
 
     <string name="section_live_demos">Probar actividades en vivo</string>
@@ -121,4 +135,4 @@
     <string name="act_payment_paid">Pago aprobado</string>
     <string name="act_payment_failed">Pago rechazado</string>
     <string name="act_notification_badge">Alerta</string>
-</resources>
+&lt;/resources&gt;

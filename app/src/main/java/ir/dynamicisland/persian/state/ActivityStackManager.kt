@@ -30,7 +30,7 @@ class ActivityStackManager(
     private val onSettingsPersisted: ((IslandSettings) -> Unit)? = null,
 ) {
     private val _state = MutableStateFlow(IslandUiState())
-    val state: StateFlow<IslandUiState> = _state.asStateFlow()
+    val state: StateFlow&lt;IslandUiState&gt; = _state.asStateFlow()
 
     private val timerJobs = ConcurrentHashMap<String, Job>()
     private val callTickerJobs = ConcurrentHashMap<String, Job>()
@@ -104,6 +104,16 @@ class ActivityStackManager(
         expiryJobs.remove(activityId)?.cancel()
         faceIdJobs.remove(activityId)?.cancel()
         removeActivityInternal(activityId)
+    }
+
+    fun clearDemoActivities() {
+        val demoIds = _state.value.activities
+            .map { it.id }
+            .filter { id ->
+                id.startsWith("demo_") ||
+                    id == IslandActivity.FaceId.ID
+            }
+        demoIds.forEach { removeActivity(it) }
     }
 
     fun clearAllActivities() {

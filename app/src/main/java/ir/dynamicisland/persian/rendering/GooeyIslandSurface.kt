@@ -1,14 +1,9 @@
 package ir.dynamicisland.persian.rendering
 
 /*
- * Three-layer Gooey rendering surface with stretch-drop merging, bottom liquify drips,
- * and selectable translucent Glass mode:
- * - Android 13+ (API 33+): Unified AGSL SDF shader with stretched capsule merge, bottom drips,
- *   frosted glass sheen & analytic edge glow.
- * - Android 12 (API 31–32): RenderEffect Gaussian blur + alpha threshold chain fusing capsule & drip lobes.
- * - Android 8–11 (API 26–30): Velocity-stretched cubic Bezier metaballNeck & Bezier bottom drip paths.
- * Stretch-drop and bottom liquify drip visuals adapted from the MIT-licensed expo-scroll-metaball
- * project by rit3zh (https://github.com/rit3zh/expo-scroll-metaball).
+ * Three-layer Gooey rendering surface with direction-aware satellite placement
+ * (never overlaps pill text in LTR or RTL), smooth rounded corners, transient
+ * pull-down drips, and selectable translucent Glass mode.
  */
 
 import android.graphics.ColorMatrix
@@ -51,11 +46,12 @@ fun GooeyIslandSurface(
     glowColor: Color,
     glowIntensity: Float,
     modifier: Modifier = Modifier,
+    satelliteOnLeft: Boolean = false,
     satelliteStretchPx: Float = 0f,
     neckHandleBoost: Float = 1f,
     dripAmount: Float = 0f,
     dripPhase: Float = 0f,
-    maxDripDrop: Dp = 14.dp,
+    maxDripDrop: Dp = 10.dp,
     glassMode: Boolean = false,
     fillColor: Color = if (glassMode) Color(0x9E121B2E) else Color(0xFF06080D),
     renderTier: GooeyRenderTier = resolveGooeyRenderTier(),
@@ -84,6 +80,7 @@ fun GooeyIslandSurface(
                         satD = satD,
                         satR = satR,
                         satPresence = presence,
+                        satOnLeft = satelliteOnLeft,
                         satStretchPx = satelliteStretchPx,
                         gapPx = gapPx,
                         padPx = padPx,
@@ -103,6 +100,7 @@ fun GooeyIslandSurface(
                         satD = satD,
                         satR = satR,
                         satPresence = presence,
+                        satOnLeft = satelliteOnLeft,
                         satStretchPx = satelliteStretchPx,
                         neckHandleBoost = neckHandleBoost,
                         gapPx = gapPx,
@@ -127,6 +125,7 @@ fun GooeyIslandSurface(
                         satD = satD,
                         satR = satR,
                         satPresence = presence,
+                        satOnLeft = satelliteOnLeft,
                         satStretchPx = satelliteStretchPx,
                         gapPx = gapPx,
                         dripAmount = clampedDrip,
@@ -145,6 +144,7 @@ fun GooeyIslandSurface(
                         satD = satD,
                         satR = satR,
                         satPresence = presence,
+                        satOnLeft = satelliteOnLeft,
                         satStretchPx = satelliteStretchPx,
                         neckHandleBoost = neckHandleBoost,
                         gapPx = gapPx,
@@ -168,6 +168,7 @@ fun GooeyIslandSurface(
                     satD = satD,
                     satR = satR,
                     satPresence = presence,
+                    satOnLeft = satelliteOnLeft,
                     satStretchPx = satelliteStretchPx,
                     neckHandleBoost = neckHandleBoost,
                     gapPx = gapPx,
@@ -201,27 +202,41 @@ private fun computeBlobLayout(
     satD: Float,
     satR: Float,
     satPresence: Float,
+    satOnLeft: Boolean,
     gapPx: Float,
 ): IslandBlobLayout {
     val satShift = (satD + gapPx) * satPresence
-    val pillCenterX = (canvasWidth + satShift) / 2f
     val pillCenterY = canvasHeight / 2f
-    val pillLeftEdge = pillCenterX - pillW / 2f
-    val satCenterX = pillLeftEdge - gapPx * satPresence - satR
-    val satCenterY = pillCenterY
-    return IslandBlobLayout(
-        pillCenterX = pillCenterX,
-        pillCenterY = pillCenterY,
-        satCenterX = satCenterX,
-        satCenterY = satCenterY,
-    )
+    return if (satOnLeft) {
+        // RTL: Row puts pill on the right (Start) and satellite on the left (End)
+        val pillCenterX = (canvasWidth + satShift) / 2f
+        val pillLeftEdge = pillCenterX - pillW / 2f
+        val satCenterX = pillLeftEdge - gapPx * satPresence - satR
+        IslandBlobLayout(
+            pillCenterX = pillCenterX,
+            pillCenterY = pillCenterY,
+            satCenterX = satCenterX,
+            satCenterY = pillCenterY,
+        )
+    } else {
+        // LTR: Row puts pill on the left (Start) and satellite on the right (End)
+        val pillCenterX = (canvasWidth - satShift) / 2f
+        val pillRightEdge = pillCenterX + pillW / 2f
+        val satCenterX = pillRightEdge + gapPx * satPresence + satR
+        IslandBlobLayout(
+            pillCenterX = pillCenterX,
+            pillCenterY = pillCenterY,
+            satCenterX = satCenterX,
+            satCenterY = pillCenterY,
+        )
+    }
 }
 
 private fun computeStretchedSatTip(layout: IslandBlobLayout, stretchPx: Float): Offset {
     val dx = layout.pillCenterX - layout.satCenterX
     val dy = layout.pillCenterY - layout.satCenterY
     val dist = hypot(dx, dy).coerceAtLeast(0.001f)
-    val clamped = stretchPx.coerceIn(0f, dist * 0.6f)
+    val clamped = stretchPx.coerceIn(0f, dist * 0.55f)
     return Offset(
         x = layout.satCenterX + (dx / dist) * clamped,
         y = layout.satCenterY + (dy / dist) * clamped,
@@ -237,6 +252,7 @@ private fun AgslGooeyBackground(
     satD: Float,
     satR: Float,
     satPresence: Float,
+    satOnLeft: Boolean,
     satStretchPx: Float,
     gapPx: Float,
     padPx: Float,
@@ -250,7 +266,7 @@ private fun AgslGooeyBackground(
 ) {
     val shader = remember { AgslSdfShader.create() }
     val shaderBrush = remember(shader) { ShaderBrush(shader) }
-    val smoothK = (gapPx * 1.45f).coerceAtLeast(padPx * 0.75f)
+    val smoothK = (gapPx * 1.15f).coerceAtLeast(padPx * 0.55f)
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val layout = computeBlobLayout(
@@ -260,6 +276,7 @@ private fun AgslGooeyBackground(
             satD = satD,
             satR = satR,
             satPresence = satPresence,
+            satOnLeft = satOnLeft,
             gapPx = gapPx,
         )
 
@@ -298,6 +315,7 @@ private fun RenderEffectGooeyBackground(
     satD: Float,
     satR: Float,
     satPresence: Float,
+    satOnLeft: Boolean,
     satStretchPx: Float,
     gapPx: Float,
     dripAmount: Float,
@@ -308,7 +326,8 @@ private fun RenderEffectGooeyBackground(
     glowColor: Color,
     glowIntensity: Float,
 ) {
-    val blurRadius = (gapPx * 0.85f).coerceIn(10f, 36f)
+    val useGooeyChain = satPresence > 0.02f || dripAmount > 0.02f
+    val blurRadius = (gapPx * 0.72f).coerceIn(8f, 24f)
     val gooeyEffect = remember(blurRadius) {
         val blur = RenderEffect.createBlurEffect(
             blurRadius,
@@ -329,8 +348,6 @@ private fun RenderEffectGooeyBackground(
         RenderEffect.createChainEffect(threshold, blur).asComposeRenderEffect()
     }
 
-    // Use opaque fill inside the threshold pass so metaball fusion remains crisp,
-    // then modulate outer layer alpha in Glass mode.
     val solidBodyColor = fillColor.copy(alpha = 1f)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -345,8 +362,12 @@ private fun RenderEffectGooeyBackground(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        renderEffect = gooeyEffect
-                        compositingStrategy = CompositingStrategy.Offscreen
+                        if (useGooeyChain) {
+                            renderEffect = gooeyEffect
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        } else {
+                            renderEffect = null
+                        }
                     }
             ) {
                 val layout = computeBlobLayout(
@@ -356,6 +377,7 @@ private fun RenderEffectGooeyBackground(
                     satD = satD,
                     satR = satR,
                     satPresence = satPresence,
+                    satOnLeft = satOnLeft,
                     gapPx = gapPx,
                 )
 
@@ -366,22 +388,24 @@ private fun RenderEffectGooeyBackground(
                     cornerRadius = CornerRadius(pillR, pillR),
                 )
 
-                val lobes = computeBottomDripLobes(
-                    pillCenterX = layout.pillCenterX,
-                    pillHalfWidth = pillW / 2f,
-                    pillBottomY = layout.pillCenterY + pillH / 2f,
-                    dripAmount = dripAmount,
-                    dripPhase = dripPhase,
-                    maxDropPx = dripMaxPx,
-                )
-                for (lobe in lobes) {
-                    drawLine(
-                        color = solidBodyColor,
-                        start = Offset(lobe.centerX, lobe.bottomY - lobe.radiusPx * 0.45f),
-                        end = Offset(lobe.centerX, lobe.bottomY + lobe.dropLengthPx),
-                        strokeWidth = lobe.radiusPx * 2f,
-                        cap = StrokeCap.Round,
+                if (dripAmount > 0.02f) {
+                    val lobes = computeBottomDripLobes(
+                        pillCenterX = layout.pillCenterX,
+                        pillHalfWidth = pillW / 2f,
+                        pillBottomY = layout.pillCenterY + pillH / 2f,
+                        dripAmount = dripAmount,
+                        dripPhase = dripPhase,
+                        maxDropPx = dripMaxPx,
                     )
+                    for (lobe in lobes) {
+                        drawLine(
+                            color = solidBodyColor,
+                            start = Offset(lobe.centerX, lobe.bottomY - lobe.radiusPx * 0.45f),
+                            end = Offset(lobe.centerX, lobe.bottomY + lobe.dropLengthPx),
+                            strokeWidth = lobe.radiusPx * 2f,
+                            cap = StrokeCap.Round,
+                        )
+                    }
                 }
 
                 if (satPresence > 0.02f && satR > 1f) {
@@ -413,6 +437,7 @@ private fun RenderEffectGooeyBackground(
                 satD = satD,
                 satR = satR,
                 satPresence = satPresence,
+                satOnLeft = satOnLeft,
                 gapPx = gapPx,
             )
             val topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f)
@@ -476,6 +501,7 @@ private fun CanvasMetaballBackground(
     satD: Float,
     satR: Float,
     satPresence: Float,
+    satOnLeft: Boolean,
     satStretchPx: Float,
     neckHandleBoost: Float,
     gapPx: Float,
@@ -491,7 +517,7 @@ private fun CanvasMetaballBackground(
     val solidBodyColor = fillColor.copy(alpha = 1f)
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Draw fused body into offscreen layer so Glass translucency has zero seams
+        // Unified offscreen silhouette pass so Glass translucency has zero internal seams
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -507,12 +533,17 @@ private fun CanvasMetaballBackground(
                 satD = satD,
                 satR = satR,
                 satPresence = satPresence,
+                satOnLeft = satOnLeft,
                 gapPx = gapPx,
             )
 
             val capRadius = minOf(pillH / 2f, pillR)
-            val leftCapCenter = PointF2D(
-                x = layout.pillCenterX - pillW / 2f + capRadius,
+            val pillCapCenter = PointF2D(
+                x = if (satOnLeft) {
+                    layout.pillCenterX - pillW / 2f + capRadius
+                } else {
+                    layout.pillCenterX + pillW / 2f - capRadius
+                },
                 y = layout.pillCenterY,
             )
             val satCenter = PointF2D(
@@ -522,7 +553,7 @@ private fun CanvasMetaballBackground(
 
             val neck = if (satPresence > 0.05f && satR > 1f) {
                 stretchedMetaballNeck(
-                    pillCapCenter = leftCapCenter,
+                    pillCapCenter = pillCapCenter,
                     pillCapRadius = capRadius,
                     satCenter = satCenter,
                     satRadius = satR,
@@ -534,16 +565,18 @@ private fun CanvasMetaballBackground(
                 null
             }
 
-            val lobes = computeBottomDripLobes(
-                pillCenterX = layout.pillCenterX,
-                pillHalfWidth = pillW / 2f,
-                pillBottomY = layout.pillCenterY + pillH / 2f,
-                dripAmount = dripAmount,
-                dripPhase = dripPhase,
-                maxDropPx = dripMaxPx,
-            )
-            for (lobe in lobes) {
-                drawPath(path = buildLiquifyDripPath(lobe), color = solidBodyColor)
+            if (dripAmount > 0.02f) {
+                val lobes = computeBottomDripLobes(
+                    pillCenterX = layout.pillCenterX,
+                    pillHalfWidth = pillW / 2f,
+                    pillBottomY = layout.pillCenterY + pillH / 2f,
+                    dripAmount = dripAmount,
+                    dripPhase = dripPhase,
+                    maxDropPx = dripMaxPx,
+                )
+                for (lobe in lobes) {
+                    drawPath(path = buildLiquifyDripPath(lobe), color = solidBodyColor)
+                }
             }
 
             if (neck != null) {
@@ -577,7 +610,7 @@ private fun CanvasMetaballBackground(
             }
         }
 
-        // Rim, outer halo & glass specular sheen pass
+        // Clean rim, outer halo & glass specular sheen pass (no broken double-stroked drips)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val layout = computeBlobLayout(
                 canvasWidth = size.width,
@@ -586,6 +619,7 @@ private fun CanvasMetaballBackground(
                 satD = satD,
                 satR = satR,
                 satPresence = satPresence,
+                satOnLeft = satOnLeft,
                 gapPx = gapPx,
             )
             val topLeft = Offset(layout.pillCenterX - pillW / 2f, layout.pillCenterY - pillH / 2f)
@@ -598,22 +632,6 @@ private fun CanvasMetaballBackground(
                 cornerRadius = CornerRadius(pillR + 2f, pillR + 2f),
                 style = Stroke(width = 4f),
             )
-
-            val lobes = computeBottomDripLobes(
-                pillCenterX = layout.pillCenterX,
-                pillHalfWidth = pillW / 2f,
-                pillBottomY = layout.pillCenterY + pillH / 2f,
-                dripAmount = dripAmount,
-                dripPhase = dripPhase,
-                maxDropPx = dripMaxPx,
-            )
-            for (lobe in lobes) {
-                drawPath(
-                    path = buildLiquifyDripPath(lobe),
-                    color = glowColor.copy(alpha = (0.35f * glowIntensity * dripAmount).coerceIn(0f, 0.5f)),
-                    style = Stroke(width = 1.25f),
-                )
-            }
 
             if (glassMode) {
                 drawRoundRect(

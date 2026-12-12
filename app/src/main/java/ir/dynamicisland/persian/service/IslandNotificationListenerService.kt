@@ -21,17 +21,19 @@ class IslandNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         ActivityStackRegistry.ensureInitialized(this)
-        try {
-            activeNotifications?.forEach { sbn -> handlePosted(sbn, promote = false) }
-        } catch (ignored: SecurityException) {
-            // Listener access revoked between connect and query
-        }
+        // Do NOT replay old notifications already sitting in the shade so the island stays hidden while idle.
     }
 
     override fun onListenerDisconnected() {
         val manager = ActivityStackRegistry.manager
         manager.state.value.activities
-            .filter { it.id.startsWith(PREFIX_NOTIF) || it.id.startsWith(PREFIX_CALL) || it.id.startsWith(PREFIX_NAV) || it.id.startsWith(PREFIX_SCORE) || it.id.startsWith(PREFIX_PAYMENT) }
+            .filter {
+                it.id.startsWith(PREFIX_NOTIF) ||
+                    it.id.startsWith(PREFIX_CALL) ||
+                    it.id.startsWith(PREFIX_NAV) ||
+                    it.id.startsWith(PREFIX_SCORE) ||
+                    it.id.startsWith(PREFIX_PAYMENT)
+            }
             .forEach { activity ->
                 cleanupActivityResources(activity.id)
                 manager.removeActivity(activity.id)
@@ -205,19 +207,19 @@ class IslandNotificationListenerService : NotificationListenerService() {
         posted: StatusBarNotification,
         notification: Notification,
     ): String? {
-        // Primary: load the source app's own icon via PackageManager
+        // Primary: load the real source app launcher icon via PackageManager
         val appBitmap = AppIconCache.getOrLoadAppIcon(this, posted.packageName)
         if (appBitmap != null) {
             return AppIconCache.appKey(posted.packageName)
         }
         // Fallback 1: notification large icon
         val largeKey = "large_${posted.key}"
-        if (AppIconCache.putNotificationIcon(this, largeKey, notification.getLargeIcon()) != null) {
+        if (AppIconCache.putNotificationIcon(this, largeKey, notification.getLargeIcon(), posted.packageName) != null) {
             return largeKey
         }
         // Fallback 2: notification small icon
         val smallKey = "small_${posted.key}"
-        if (AppIconCache.putNotificationIcon(this, smallKey, notification.smallIcon) != null) {
+        if (AppIconCache.putNotificationIcon(this, smallKey, notification.smallIcon, posted.packageName) != null) {
             return smallKey
         }
         return null

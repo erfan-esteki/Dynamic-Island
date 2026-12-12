@@ -25,6 +25,7 @@ class SettingsRepository(context: Context) {
             hideWhenIdle = prefs.getBoolean(KEY_HIDE_WHEN_IDLE, defaults.hideWhenIdle),
             autoHideSeconds = prefs.getInt(KEY_AUTO_HIDE_SECONDS, defaults.autoHideSeconds),
             glassMode = prefs.getBoolean(KEY_GLASS_MODE, defaults.glassMode),
+            blockNotificationPopups = prefs.getBoolean(KEY_BLOCK_POPUPS, defaults.blockNotificationPopups),
             offsetXPx = prefs.getInt(KEY_OFFSET_X_PX, defaults.offsetXPx),
             offsetYPx = prefs.getInt(KEY_OFFSET_Y_PX, defaults.offsetYPx),
             compactWidthPx = prefs.getInt(KEY_COMPACT_WIDTH_PX, defaults.compactWidthPx),
@@ -43,6 +44,7 @@ class SettingsRepository(context: Context) {
             .putBoolean(KEY_HIDE_WHEN_IDLE, clean.hideWhenIdle)
             .putInt(KEY_AUTO_HIDE_SECONDS, clean.autoHideSeconds)
             .putBoolean(KEY_GLASS_MODE, clean.glassMode)
+            .putBoolean(KEY_BLOCK_POPUPS, clean.blockNotificationPopups)
             .putInt(KEY_OFFSET_X_PX, clean.offsetXPx)
             .putInt(KEY_OFFSET_Y_PX, clean.offsetYPx)
             .putInt(KEY_COMPACT_WIDTH_PX, clean.compactWidthPx)
@@ -72,6 +74,7 @@ class SettingsRepository(context: Context) {
         const val KEY_HIDE_WHEN_IDLE = "hide_when_idle"
         const val KEY_AUTO_HIDE_SECONDS = "auto_hide_seconds"
         const val KEY_GLASS_MODE = "glass_mode"
+        const val KEY_BLOCK_POPUPS = "block_notification_popups"
         const val KEY_OFFSET_X_PX = "offset_x_px"
         const val KEY_OFFSET_Y_PX = "offset_y_px"
         const val KEY_COMPACT_WIDTH_PX = "compact_width_px"
